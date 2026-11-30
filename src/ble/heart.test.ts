@@ -35,7 +35,7 @@ function fakeBand(id = 'band1') {
     connected: false,
     connect: vi.fn(async () => { gatt.connected = true; return gatt; }),
     disconnect: vi.fn(() => { if (gatt.connected) { gatt.connected = false; off.forEach((fn) => fn()); } }),
-    getPrimaryService: vi.fn(async (_id: number) => ({ getCharacteristic: async () => char })),
+    getPrimaryService: vi.fn(async (_id: string) => ({ getCharacteristic: async () => char })),
   };
   return {
     id, name: 'Xiaomi Smart Band 10 7E84', gatt, hr, off,
@@ -96,12 +96,19 @@ describe('HeartMonitor.pair', () => {
     expect(await mon.pair()).toEqual({ kind: 'cancelled' });
   });
 
+  it('erro que é só um número (Bluefy) volta com a etapa em que falhou', async () => {
+    const band = fakeBand();
+    band.gatt.connect.mockRejectedValueOnce(2);
+    expect(await setup({ requestDevice: picks(band) }).mon.pair()).toEqual({ kind: 'error', error: 2, step: 'conectar' });
+    expect(await setup({ requestDevice: vi.fn().mockRejectedValue(2) }).mon.pair()).toEqual({ kind: 'error', error: 2, step: 'escolher o aparelho' });
+  });
+
   it('aparelho sem o serviço de batimentos: erro explicando, e não fica pareado', async () => {
     const band = fakeBand();
     band.gatt.getPrimaryService.mockRejectedValue(named('NotFoundError'));
     const { mon, state } = setup({ requestDevice: picks(band) });
     const r = await mon.pair();
-    expect(r).toMatchObject({ kind: 'error', error: { name: 'sem batimentos' } });
+    expect(r).toMatchObject({ kind: 'error', error: { name: 'sem batimentos' }, step: 'achar os batimentos' });
     expect(state.paired).toBeNull();
     expect(mon.status).toBe('idle');
     expect(band.gatt.connected).toBe(false);

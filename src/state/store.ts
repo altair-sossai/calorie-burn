@@ -13,7 +13,7 @@ import type { Config, KV } from './storage';
 export type View = 'setup' | 'bikes' | 'live';
 /** Campos da tela Configurar. A kcal inicial não é digitada: vem da bike no play (`beginClass`). */
 export type Field = 'goal' | 'total' | 'interval' | 'ftp';
-export type Notice = { kind: 'noBle' } | { kind: 'bleError'; name: string; message: string; hasBle: boolean };
+export type Notice = { kind: 'noBle' } | { kind: 'bleError'; name: string; message: string; hasBle: boolean; step?: string };
 /** Por que o "Iniciar aula" não abriu o relógio: nenhuma bike escolhida ou a escolhida não está respondendo. */
 export type StartBlock = 'noBike' | 'noSignal';
 

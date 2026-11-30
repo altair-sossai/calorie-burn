@@ -1,8 +1,11 @@
 import { asDataView } from './keiser';
 
-/** Serviço e característica padrão do Bluetooth SIG (Heart Rate / Heart Rate Measurement). */
-export const HR_SERVICE = 0x180d;
-export const HR_MEASUREMENT = 0x2a37;
+/**
+ * Serviço e característica padrão do Bluetooth SIG (Heart Rate 0x180D / Heart Rate Measurement 0x2A37), com o UUID
+ * por extenso: é a forma que todo navegador aceita, inclusive os que implementam a API por conta própria (Bluefy).
+ */
+export const HR_SERVICE = '0000180d-0000-1000-8000-00805f9b34fb';
+export const HR_MEASUREMENT = '00002a37-0000-1000-8000-00805f9b34fb';
 
 /* Tipos mínimos do Web Bluetooth/GATT (não fazem parte do lib DOM do TypeScript). */
 export interface HeartCharacteristic {
@@ -15,7 +18,7 @@ export interface HeartServer {
   connected?: boolean;
   connect(): Promise<HeartServer>;
   disconnect(): void;
-  getPrimaryService(id: number): Promise<{ getCharacteristic(id: number): Promise<HeartCharacteristic> }>;
+  getPrimaryService(id: string): Promise<{ getCharacteristic(id: string): Promise<HeartCharacteristic> }>;
 }
 export interface HeartDevice {
   id: string;
@@ -49,7 +52,9 @@ export function parseHeartRate(dv: DataView): number | null {
 }
 
 export type HeartStatus = 'idle' | 'connecting' | 'connected';
-export type HeartResult = { kind: 'unsupported' } | { kind: 'cancelled' } | { kind: 'started' } | { kind: 'error'; error: unknown };
+export type HeartResult = { kind: 'unsupported' } | { kind: 'cancelled' } | { kind: 'started' } | { kind: 'error'; error: unknown; step: HeartStep };
+/** Em que etapa falhou (aparece no aviso: alguns navegadores devolvem só um número como erro). */
+export type HeartStep = 'escolher o aparelho' | 'conectar' | 'achar os batimentos' | 'assinar os batimentos';
 
 /** Intervalo mínimo entre tentativas automáticas de reconectar. */
 export const HEART_RETRY_MS = 10000;
@@ -86,6 +91,7 @@ export class HeartMonitor {
   private since = 0;
   private lastResume = -Infinity;
   private looking = false;
+  private step: HeartStep = 'escolher o aparelho';
 
   constructor(private deps: HeartDeps) {}
 
@@ -135,6 +141,7 @@ export class HeartMonitor {
 
   /** true = conectou; false = outra tentativa (ou a remoção do relógio) passou na frente. */
   private async connect(device: HeartDevice): Promise<boolean> {
+    this.step = 'conectar';
     if (!device.gatt) throw new Error('O navegador não oferece conexão com este aparelho.');
     if (this.device !== device) {
       this.drop();
@@ -152,10 +159,12 @@ export class HeartMonitor {
         if (this.device !== device) server.disconnect();
         return false;
       }
+      this.step = 'achar os batimentos';
       const service = await server.getPrimaryService(HR_SERVICE);
       if (stale()) return false;
       const char = await service.getCharacteristic(HR_MEASUREMENT);
       if (stale()) return false;
+      this.step = 'assinar os batimentos';
       this.listen(char);
       await char.startNotifications();
       if (stale()) return false;
@@ -179,7 +188,7 @@ export class HeartMonitor {
     } catch (e) {
       console.error('Batimentos:', e);
       if (this.deps.paired()?.id !== device.id) this.drop(); // só fica com o aparelho quem conectou alguma vez
-      return { kind: 'error', error: nameOf(e) === 'NotFoundError' ? noService() : e };
+      return { kind: 'error', error: nameOf(e) === 'NotFoundError' ? noService() : e, step: this.step };
     }
   }
 
@@ -202,7 +211,7 @@ export class HeartMonitor {
       // aqui NotFoundError é só o seletor fechado
       if (nameOf(e) === 'NotFoundError') return { kind: 'cancelled' };
       console.error('Batimentos:', e);
-      return { kind: 'error', error: e };
+      return { kind: 'error', error: e, step: 'escolher o aparelho' };
     }
     return this.connectNow(device);
   }

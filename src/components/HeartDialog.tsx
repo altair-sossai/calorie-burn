@@ -60,7 +60,7 @@ export function HeartDialog() {
 
       {notice && (
         <div class={s.notice} id="heartNotice">
-          {notice.kind === 'noBle' ? NO_BLE : <><b>Não deu pra conectar ({notice.name})</b><br />{notice.message}</>}
+          {notice.kind === 'noBle' ? NO_BLE : <><b>Falhou ao {notice.step ?? 'conectar'} ({notice.name})</b><br />{notice.message}</>}
         </div>
       )}
 

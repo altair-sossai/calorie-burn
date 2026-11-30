@@ -1,6 +1,6 @@
 import { BluetoothController, type BluetoothApi } from '../ble/bluetooth';
 import { HeartMonitor, type HeartBluetoothApi, type HeartResult } from '../ble/heart';
-import { AppStore, bleErrorNotice } from '../state/store';
+import { AppStore, bleErrorNotice, type Notice } from '../state/store';
 
 export interface Runtime {
   store: AppStore;
@@ -70,7 +70,7 @@ export function createRuntime(win: Window = window): Runtime {
     store.setHeartNotice(null);
     const r = await run();
     if (r.kind === 'unsupported') store.setHeartNotice({ kind: 'noBle' });
-    else if (r.kind === 'error') store.setHeartNotice(bleErrorNotice(r.error, ble.supported));
+    else if (r.kind === 'error') store.setHeartNotice({ ...bleErrorNotice(r.error, ble.supported), step: r.step } as Notice);
   }
 
   // tocar em "Iniciar aula" (abre o relógio) e dar play já pedem a tela acesa

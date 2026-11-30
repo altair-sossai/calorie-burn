@@ -73,6 +73,7 @@ test.describe('batimentos pelo relógio', () => {
     await app.$('heartBox').click();
     await expect(app.$('heartStatus')).toHaveText('desconectado');
     await app.$('heartReconnect').click();
+    await expect(app.$('heartNotice')).toContainText('Falhou ao conectar (NetworkError)');
     await expect(app.$('heartNotice')).toContainText('Relógio fora de alcance');
     await page.evaluate(() => { (window as unknown as Record<string, unknown>).__watchFails = false; });
     await app.$('heartReconnect').click();
@@ -103,7 +104,7 @@ test.describe('batimentos pelo relógio', () => {
     await app.$('heartRow').click();
     await app.$('heartPairAll').click();
     await expect(app.$('heartName')).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { __lastRequest: unknown }).__lastRequest)).toEqual({ acceptAllDevices: true, optionalServices: [0x180d] });
+    expect(await page.evaluate(() => (window as unknown as { __lastRequest: unknown }).__lastRequest)).toEqual({ acceptAllDevices: true, optionalServices: ['0000180d-0000-1000-8000-00805f9b34fb'] });
   });
 
   test('com FTP 0 os batimentos ficam ao lado do giro', async ({ app, page }) => {

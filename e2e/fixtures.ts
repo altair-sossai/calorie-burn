@@ -64,9 +64,9 @@ function installStubs(mode: BleMode) {
   };
   const bt = {
     getDevices: () => Promise.resolve([...(ss.getItem('__authorized') ? [device] : []), ...(ss.getItem('__bandAuthorized') ? [band] : [])]),
-    requestDevice: (opts: { optionalServices?: number[] }) => {
+    requestDevice: (opts: { optionalServices?: string[] }) => {
       w.__lastRequest = opts;
-      if (mode !== 'error' && opts.optionalServices?.includes(0x180d)) {
+      if (mode !== 'error' && opts.optionalServices?.includes('0000180d-0000-1000-8000-00805f9b34fb')) {
         ss.setItem('__bandAuthorized', '1');
         return Promise.resolve(band);
       }
