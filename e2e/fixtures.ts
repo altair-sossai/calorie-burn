@@ -26,9 +26,50 @@ function installStubs(mode: BleMode) {
     watchAdvertisements: () => { (w.__watchCalls as number)++; return Promise.resolve(); },
     unwatchAdvertisements: () => {},
   };
+  // relógio de batimentos: conexão GATT com o serviço padrão 0x180D; sobrevive a um refresh como aparelho autorizado
+  const hrFns = new Set<() => void>();
+  const offFns = new Set<() => void>();
+  let connected = false;
+  const char = {
+    value: undefined as DataView | undefined,
+    startNotifications: () => Promise.resolve(),
+    addEventListener: (_: string, fn: () => void) => hrFns.add(fn),
+    removeEventListener: (_: string, fn: () => void) => hrFns.delete(fn),
+  };
+  const drop = () => { if (connected) { connected = false; offFns.forEach((fn) => fn()); } };
+  const gatt = {
+    get connected() { return connected; },
+    connect: () => {
+      if (w.__watchFails) return Promise.reject(Object.assign(new Error('Relógio fora de alcance'), { name: 'NetworkError' }));
+      connected = true;
+      w.__watchConnects = ((w.__watchConnects as number) || 0) + 1;
+      return Promise.resolve(gatt);
+    },
+    disconnect: drop,
+    getPrimaryService: () => Promise.resolve({ getCharacteristic: () => Promise.resolve(char) }),
+  };
+  const band = {
+    id: 'band1',
+    name: 'Xiaomi Smart Band 10 7E84',
+    gatt,
+    addEventListener: (_: string, fn: () => void) => offFns.add(fn),
+    removeEventListener: (_: string, fn: () => void) => offFns.delete(fn),
+    watchAdvertisements: () => { throw new Error('o relógio não é bike'); },
+  };
+  w.__bandDrop = drop;
+  w.__heart = (bpm: number) => {
+    if (!connected) return;
+    char.value = new DataView(new Uint8Array([0, bpm]).buffer);
+    hrFns.forEach((fn) => fn());
+  };
   const bt = {
-    getDevices: () => Promise.resolve(ss.getItem('__authorized') ? [device] : []),
-    requestDevice: () => {
+    getDevices: () => Promise.resolve([...(ss.getItem('__authorized') ? [device] : []), ...(ss.getItem('__bandAuthorized') ? [band] : [])]),
+    requestDevice: (opts: { optionalServices?: number[] }) => {
+      w.__lastRequest = opts;
+      if (mode !== 'error' && opts.optionalServices?.includes(0x180d)) {
+        ss.setItem('__bandAuthorized', '1');
+        return Promise.resolve(band);
+      }
       if (mode === 'error') return Promise.reject(Object.assign(new Error('Falha simulada'), { name: 'NetworkError' }));
       ss.setItem('__authorized', '1');
       return Promise.resolve(device);
@@ -74,6 +115,17 @@ export class AppDriver {
   }
   async advert(o: { id?: number; rpm?: number; watts?: number; kcal?: number; realtime?: boolean } = {}) {
     await this.page.evaluate((o) => (window as unknown as { __advert: (o: unknown) => void }).__advert(o), o);
+  }
+  /** o relógio manda um batimento (só chega se estiver conectado) */
+  async heart(bpm: number) {
+    await this.page.evaluate((bpm) => (window as unknown as { __heart: (n: number) => void }).__heart(bpm), bpm);
+  }
+  /** pareia o relógio falso pela linha da tela Configurar e fecha a tela dele */
+  async pairWatch() {
+    await this.$('heartRow').click();
+    await this.$('heartPair').click();
+    await expect(this.$('heartName')).toHaveText('Xiaomi Smart Band 10 7E84');
+    await this.$('heartClose').click();
   }
   async watchCalls(): Promise<number> {
     return this.page.evaluate(() => (window as unknown as { __watchCalls: number }).__watchCalls);

@@ -1,0 +1,92 @@
+import { useRuntime } from '../app/context';
+import { NO_BLE } from './BikesView';
+import s from './HeartDialog.module.css';
+import { Icon } from './Icon';
+import { Modal } from './Modal';
+
+/** Situação do relógio numa palavra: bpm chegando, conectando, conectado sem leitura ou desconectado. */
+function useHeartStatus(): { on: boolean; text: string } {
+  const { store, heart } = useRuntime();
+  if (heart.status === 'connecting') return { on: false, text: 'conectando…' };
+  if (heart.status === 'idle') return { on: false, text: 'desconectado' };
+  const bpm = store.bpm();
+  return bpm != null ? { on: true, text: `${bpm} bpm` } : { on: false, text: 'sem leitura' };
+}
+
+/** Linha do relógio na tela Configurar e na aba Bike: mostra a situação e abre a tela de pareamento. */
+export function HeartRow() {
+  const { store } = useRuntime();
+  const st = useHeartStatus();
+  return (
+    <button class={s.row} id="heartRow" onClick={() => store.openHeart()}>
+      <Icon name="watch" />
+      <span class={s.name}>{store.heart ? store.heart.name : 'Parear relógio'}</span>
+      {store.heart && <span class={st.on ? `${s.pill} ${s.on}` : s.pill} id="heartRowStatus">{st.text}</span>}
+      <Icon name="chevron_right" />
+    </button>
+  );
+}
+
+/** Tela do relógio: parear, ver os batimentos chegando, reconectar e remover. Fechada, ele continua ouvindo. */
+export function HeartDialog() {
+  const { store, heart, pairHeart, reconnectHeart, forgetHeart } = useRuntime();
+  const st = useHeartStatus();
+  const busy = heart.status === 'connecting';
+  const close = () => store.closeHeart();
+  const bpm = store.bpm();
+  const notice = store.heartNotice;
+
+  return (
+    <Modal id="heartModal" title="Batimentos" icon="ecg_heart" onClose={close}>
+      {store.heart && (
+        <div class={s.card}>
+          <div class={s.hd}>
+            <span class={s.name} id="heartName">{store.heart.name}</span>
+            <span class={st.on ? `${s.pill} ${s.on}` : s.pill} id="heartStatus">{st.text}</span>
+          </div>
+          <div class={bpm == null ? `${s.bpm} ${s.off}` : s.bpm}>
+            <Icon name="favorite" class={s.heart} /><span id="heartBpm">{bpm ?? '–'}</span><small>bpm</small>
+          </div>
+        </div>
+      )}
+
+      {bpm == null && (
+        <ol class={s.steps} id="heartSteps">
+          <li>No relógio, ligue <b>Configurações → Compartilhar FC</b> (transmissão de frequência cardíaca) e deixe-o no pulso.</li>
+          <li>Se ele não conectar, desconecte-o do app da bike: ele pode aceitar só um aparelho por vez.</li>
+          {!store.heart && <li>Toque em <b>Parear</b> e escolha o relógio na lista.</li>}
+        </ol>
+      )}
+
+      {notice && (
+        <div class={s.notice} id="heartNotice">
+          {notice.kind === 'noBle' ? NO_BLE : <><b>Não deu pra conectar ({notice.name})</b><br />{notice.message}</>}
+        </div>
+      )}
+
+      {store.heart ? (
+        <>
+          {heart.status !== 'connected' && (
+            <button class="btn" id="heartReconnect" disabled={busy} onClick={() => void reconnectHeart()}>
+              <Icon name="bluetooth_searching" /> {busy ? 'Conectando…' : 'Reconectar'}
+            </button>
+          )}
+          <div class="modalActions">
+            <button class="btn ghost" id="heartForget" onClick={forgetHeart}><Icon name="delete" /> Remover</button>
+            <button class="btn ghost" id="heartClose" onClick={close}>Fechar</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button class={s.link} id="heartPairAll" disabled={busy} onClick={() => void pairHeart(true)}>Não apareceu? Mostrar todos os aparelhos</button>
+          <div class="modalActions">
+            <button class="btn ghost" id="heartClose" onClick={close}>Fechar</button>
+            <button class="btn" id="heartPair" disabled={busy} onClick={() => void pairHeart()}>
+              <Icon name="bluetooth_searching" /> {busy ? 'Conectando…' : 'Parear'}
+            </button>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}

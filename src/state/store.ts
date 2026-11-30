@@ -1,3 +1,4 @@
+import type { HeartPaired } from '../ble/heart';
 import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID, simStep, type SimState } from '../ble/simulator';
 import { classMin } from '../domain/classTime';
@@ -72,6 +73,13 @@ export class AppStore {
    * (ainda sem aula) ou depois de desfazer um marco. Com o relógio andando, o modal mostra e acerta o relógio de verdade.
    */
   clockModal: { draft: number } | null = null;
+  /** relógio de batimentos pareado (a conexão em si é do HeartMonitor) */
+  heart: HeartPaired | null = null;
+  /** última leitura do relógio */
+  heartLive: { bpm: number; lastSeen: number } | null = null;
+  /** tela do relógio aberta (modal) e o aviso dentro dela */
+  heartModal = false;
+  heartNotice: Notice | null = null;
   /** modal de FTP aberto (o valor digitado fica no próprio modal até salvar) */
   ftpModal = false;
   /** modal "Editar aula" aberto: pede confirmação antes de encerrar a aula */
@@ -108,6 +116,7 @@ export class AppStore {
     this.cfg = { ...DEFAULT_CONFIG, ...storage.loadConfig(this.deps.storage) };
     this.inputs = inputsFrom(this.cfg);
     this.bikes = storage.loadBikes(this.deps.storage);
+    this.heart = storage.loadHeart(this.deps.storage);
     const c = storage.loadClass(this.deps.storage);
     if (c && this.now() - c.startedAt <= (this.cfg.total + CLASS_GRACE_MIN) * 60000) {
       const { kcal, ...s } = c;
@@ -238,6 +247,42 @@ export class AppStore {
       .map(([id, d]) => ({ id, rpm: d.reading.rpm }));
   }
 
+  /* ---------- relógio (batimentos) ---------- */
+  openHeart(): void {
+    this.heartModal = true;
+    this.heartNotice = null;
+    this.emit();
+  }
+  closeHeart(): void {
+    this.heartModal = false;
+    this.emit();
+  }
+  setHeart(h: HeartPaired): void {
+    if (h.id !== this.heart?.id) this.heartLive = null;
+    this.heart = h;
+    storage.saveHeart(this.deps.storage, h);
+    this.emit();
+  }
+  removeHeart(): void {
+    this.heart = null;
+    this.heartLive = null;
+    this.heartNotice = null;
+    storage.saveHeart(this.deps.storage, null);
+    this.emit();
+  }
+  setHeartNotice(n: Notice | null): void {
+    this.heartNotice = n;
+    this.emit();
+  }
+  ingestHeart(bpm: number): void {
+    this.heartLive = { bpm, lastSeen: this.now() };
+    if (this.view !== 'live' || this.heartModal) this.emit(); // no painel quem redesenha é o relógio de 1 s
+  }
+  /** bpm pra mostrar: como no resto do painel, uma falha curta segura o último valor (HOLD_MS) */
+  bpm(): number | null {
+    return this.heart && this.heartLive && this.now() - this.heartLive.lastSeen < HOLD_MS ? this.heartLive.bpm : null;
+  }
+
   /* ---------- leituras ---------- */
   ingest(data: KeiserReading): void {
     if (!data || !data.realtime) return;
@@ -268,8 +313,7 @@ export class AppStore {
     this.emit();
   }
   bleError(e: unknown, hasBle: boolean): void {
-    const err = e as { name?: string; message?: string } | null;
-    this.notice = { kind: 'bleError', name: err?.name || 'Erro', message: err?.message || String(e || 'Erro desconhecido'), hasBle };
+    this.notice = bleErrorNotice(e, hasBle);
     // o aviso fica junto da escolha da bike (ex. erro ao tocar em "Reconectar" no painel leva pra aba Bike)
     this.view = this.session ? 'bikes' : 'setup';
     this.emit();
@@ -322,6 +366,7 @@ export class AppStore {
     this.endModal = false;
     this.clockModal = null;
     this.ftpModal = false;
+    this.heartModal = false;
     this.forecastCache = null;
     storage.clearClass(this.deps.storage);
     this.view = 'setup';
@@ -405,6 +450,11 @@ export class AppStore {
     }
     this.emit();
   }
+}
+
+export function bleErrorNotice(e: unknown, hasBle: boolean): Notice {
+  const err = e as { name?: string; message?: string } | null;
+  return { kind: 'bleError', name: err?.name || 'Erro', message: err?.message || String(e || 'Erro desconhecido'), hasBle };
 }
 
 function inputsFrom(c: Config): Record<Field, string> {

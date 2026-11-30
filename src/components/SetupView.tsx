@@ -1,6 +1,7 @@
 import { useRuntime } from '../app/context';
 import { bikeName, type Field } from '../state/store';
 import { BikePicker } from './BikesView';
+import { HeartRow } from './HeartDialog';
 import { Icon } from './Icon';
 import s from './SetupView.module.css';
 
@@ -21,6 +22,9 @@ export function SetupView() {
 
       <div class={s.section}><Icon name="directions_bike" class="sm" /> Bike</div>
       <BikePicker />
+
+      <div class={s.section}><Icon name="ecg_heart" class="sm" /> Batimentos</div>
+      <HeartRow />
 
       {store.startBlock && (
         <div class={s.block} id="startBlock">

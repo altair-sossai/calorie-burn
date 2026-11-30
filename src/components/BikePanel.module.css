@@ -35,6 +35,16 @@
 .rpm .value{font-size:46px}
 .rpm .icon{font-size:30px;color:#38bdf8}
 
+/* coluna do giro: com o relógio pareado, os batimentos ficam em cima dele (sem velocímetro, ao lado) */
+.side{display:flex;justify-content:space-evenly;align-items:flex-end;gap:8px;min-width:0}
+.headline.wide .side{flex-direction:column;align-items:stretch;justify-content:flex-end}
+.heart{display:block;background:none;border:0;border-radius:10px;padding:0;margin:0;font:inherit;color:inherit;text-align:center;cursor:pointer}
+.heart .unit{display:block;font-size:12px;margin-top:1px}
+.heart .value{font-size:36px}
+.heart .icon{font-size:26px;color:#ff5c8a}
+.heart.off .icon{color:var(--muted)}
+.heart:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
 /* embaixo o resultado: kcal e watts */
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:7px 6px 6px;text-align:center}

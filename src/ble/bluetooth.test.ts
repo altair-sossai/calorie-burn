@@ -79,6 +79,20 @@ describe('BluetoothController.resume', () => {
     expect(readings).toHaveLength(1);
   });
 
+  it('não escuta o que não é bike (relógio de batimentos)', async () => {
+    const bike = { ...fakeDevice('bike'), name: 'M3' };
+    const band = { ...fakeDevice('band'), name: 'Xiaomi Smart Band 10 7E84' };
+    const unnamed = fakeDevice('ignored');
+    const ctrl = new BluetoothController({
+      bluetooth: () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn(), requestDevice: vi.fn(), getDevices: async () => [band, unnamed, bike] }) as BluetoothApi,
+      now: fakeClock().now, isHidden: () => false, ignore: (id) => id === 'ignored', onReading: vi.fn(), onChange: vi.fn(),
+    });
+    await ctrl.resume(true);
+    expect(bike.watchAdvertisements).toHaveBeenCalledTimes(1);
+    expect(band.watchAdvertisements).not.toHaveBeenCalled();
+    expect(unnamed.watchAdvertisements).not.toHaveBeenCalled();
+  });
+
   it('reiniciar não duplica o listener', async () => {
     const dev = fakeDevice();
     const { ctrl } = setup({ getDevices: vi.fn(async () => [dev]) });

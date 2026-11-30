@@ -1,8 +1,9 @@
+import type { HeartPaired } from '../ble/heart';
 import type { Session } from '../domain/session';
 import type { Clock, Interval } from '../domain/types';
 
 /** Chaves do localStorage — as mesmas da versão de arquivo único, então os dados salvos continuam valendo. */
-export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula' } as const;
+export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula', heart: 'ritmoQueimaRelogio' } as const;
 
 export type KV = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -54,6 +55,16 @@ export function loadBikes(kv: KV): number[] {
 }
 export function saveBikes(kv: KV, bikes: number[]): void {
   write(kv, KEYS.bikes, bikes);
+}
+
+/** Relógio de batimentos pareado. */
+export function loadHeart(kv: KV): HeartPaired | null {
+  const h = read(kv, KEYS.heart) as Record<string, unknown> | null;
+  if (!h || typeof h.id !== 'string' || !h.id) return null;
+  return { id: h.id, name: typeof h.name === 'string' && h.name ? h.name : 'Relógio' };
+}
+export function saveHeart(kv: KV, h: HeartPaired | null): void {
+  write(kv, KEYS.heart, h);
 }
 
 const isInterval = (v: unknown): v is Interval => {

@@ -17,6 +17,28 @@ function make(initial: Record<string, unknown> = {}, listening = false) {
   return { store, kv, clock, saved: (k: string) => JSON.parse(kv.data.get(k) ?? 'null') };
 }
 
+describe('relógio (batimentos)', () => {
+  it('guarda o pareado, segura o bpm por HOLD_MS e limpa ao remover', () => {
+    const { store, clock, saved } = make();
+    store.setHeart({ id: 'a', name: 'Band' });
+    expect(saved(KEYS.heart)).toEqual({ id: 'a', name: 'Band' });
+    expect(store.bpm()).toBeNull();
+    store.ingestHeart(120);
+    clock.advance(HOLD_MS - 1);
+    expect(store.bpm()).toBe(120);
+    clock.advance(1);
+    expect(store.bpm()).toBeNull();
+    store.ingestHeart(121);
+    store.removeHeart();
+    expect(store.bpm()).toBeNull();
+    expect(saved(KEYS.heart)).toBeNull();
+  });
+
+  it('volta pareado no refresh', () => {
+    expect(make({ [KEYS.heart]: { id: 'a', name: 'Band' } }).store.heart).toEqual({ id: 'a', name: 'Band' });
+  });
+});
+
 describe('configuração', () => {
   it('padrões e persistência dos campos', () => {
     const { store, saved } = make();

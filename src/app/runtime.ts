@@ -1,11 +1,17 @@
 import { BluetoothController, type BluetoothApi } from '../ble/bluetooth';
-import { AppStore } from '../state/store';
+import { HeartMonitor, type HeartBluetoothApi, type HeartResult } from '../ble/heart';
+import { AppStore, bleErrorNotice } from '../state/store';
 
 export interface Runtime {
   store: AppStore;
   ble: BluetoothController;
   /** botão "Buscar bike" / "Reconectar bike" */
   scan(): Promise<void>;
+  heart: HeartMonitor;
+  /** "Parear" na tela do relógio (`all`: o seletor lista todos os aparelhos) */
+  pairHeart(all?: boolean): Promise<void>;
+  reconnectHeart(): Promise<void>;
+  forgetHeart(): void;
   stop(): void;
 }
 
@@ -14,7 +20,7 @@ export interface Runtime {
  * (voltar pra tela, refresh, fechar a aba).
  */
 export function createRuntime(win: Window = window): Runtime {
-  const nav = win.navigator as Navigator & { bluetooth?: BluetoothApi; wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> } };
+  const nav = win.navigator as Navigator & { bluetooth?: BluetoothApi & HeartBluetoothApi; wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> } };
   const doc = win.document;
   const now = () => Date.now();
 
@@ -24,7 +30,17 @@ export function createRuntime(win: Window = window): Runtime {
     bluetooth: () => nav.bluetooth,
     now,
     isHidden: () => doc.visibilityState === 'hidden',
+    ignore: (id) => id === store.heart?.id,
     onReading: (r) => store.ingest(r),
+    onChange: () => store.emit(),
+  });
+  const heart = new HeartMonitor({
+    bluetooth: () => nav.bluetooth,
+    now,
+    isHidden: () => doc.visibilityState === 'hidden',
+    paired: () => store.heart,
+    onPaired: (p) => store.setHeart(p),
+    onReading: (bpm) => store.ingestHeart(bpm),
     onChange: () => store.emit(),
   });
   store.load();
@@ -50,6 +66,13 @@ export function createRuntime(win: Window = window): Runtime {
     else if (r.kind === 'error') store.bleError(r.error, ble.supported);
   }
 
+  async function heartAction(run: () => Promise<HeartResult>) {
+    store.setHeartNotice(null);
+    const r = await run();
+    if (r.kind === 'unsupported') store.setHeartNotice({ kind: 'noBle' });
+    else if (r.kind === 'error') store.setHeartNotice(bleErrorNotice(r.error, ble.supported));
+  }
+
   // tocar em "Iniciar aula" (abre o relógio) e dar play já pedem a tela acesa
   const awakeKey = () => `${store.session?.startedAt}|${!!store.clockModal}`;
   let lastKey = awakeKey();
@@ -58,12 +81,13 @@ export function createRuntime(win: Window = window): Runtime {
     if (key !== lastKey) { lastKey = key; void keepAwake(); }
   });
 
+  const resumeAll = () => { void ble.resume(true); void heart.resume(true); };
   const onVisibility = () => {
-    if (doc.visibilityState === 'visible') { void ble.resume(true); void keepAwake(); }
+    if (doc.visibilityState === 'visible') { resumeAll(); void keepAwake(); }
     else store.saveClass();
   };
-  const onPageShow = (ev: PageTransitionEvent) => { if (ev.persisted) { void ble.resume(true); void keepAwake(); } };
-  const onPageHide = () => { store.saveClass(); ble.release(); };
+  const onPageShow = (ev: PageTransitionEvent) => { if (ev.persisted) { resumeAll(); void keepAwake(); } };
+  const onPageHide = () => { store.saveClass(); ble.release(); heart.release(); };
   // alguns navegadores só concedem o wake lock depois de um toque
   const onClick = () => void keepAwake();
   doc.addEventListener('visibilitychange', onVisibility);
@@ -71,17 +95,22 @@ export function createRuntime(win: Window = window): Runtime {
   win.addEventListener('pagehide', onPageHide);
   doc.addEventListener('click', onClick);
 
-  void ble.resume(true);
+  resumeAll();
   // laço de atualização: painel ao vivo, bike simulada, avanço dos marcos, reconexão automática e status de conexão
   const timer = win.setInterval(() => {
     store.tick();
     if (store.needsReconnect()) void ble.resume(false);
+    void heart.resume(false);
   }, 1000);
 
   return {
     store,
     ble,
     scan,
+    heart,
+    pairHeart: (all) => heartAction(() => heart.pair(all)),
+    reconnectHeart: () => heartAction(() => heart.reconnect()),
+    forgetHeart() { store.removeHeart(); heart.forget(); },
     stop() {
       win.clearInterval(timer);
       unsubscribe();

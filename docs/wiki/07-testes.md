@@ -53,6 +53,7 @@ Por isso o store recebe `now` e `storage`: o teste controla o tempo e o armazena
 | `domain/inputs.test.ts` | filtro de glitch, FTP digitado |
 | `ble/keiser.test.ts` | pacote e todas as variações de `manufacturerData` |
 | `ble/bluetooth.test.ts` | seletor (Bluefy), varredura (Chrome), cancelar, erro, reconexão, intervalo mínimo |
+| `ble/heart.test.ts` | pacote de batimentos, parear, reconectar, tentativa pendurada, remover |
 | `state/storage.test.ts` | ida e volta, lixo, **formato antigo** |
 | `state/store.test.ts` | o fluxo inteiro: config, bikes, sinal 4 s/20 s, iniciar só com a bike respondendo, modal do relógio (parado/andando, cancelar, play), editar aula, refresh, aula vencida, simulada |
 
@@ -101,6 +102,7 @@ test('sem sinal: segura os valores por 20 s', async ({ app }) => {
 
 - `setup-and-bikes.spec.ts` — Configurar (sem menu, sem kcal inicial), iniciar só com a bike respondendo, relógio parado até o play e kcal inicial da bike, entrar com a aula andando, cadastro via Bluetooth, formato antigo, simulada, menu da aula (5 botões), aba Bike sem encerrar, editar aula com confirmação, sem Bluetooth, erro.
 - `live.spec.ts` — marcos, velocímetro nos limites, glitch, sinal de 20 s, FTP, relógio (modal em contagem regressiva, ajustes na hora), tempo ao lado da zona, toques, refresh, +50, fim.
+- `heart.spec.ts` — relógio de batimentos: parear, 20 s sem leitura, reconexão, refresh, erro, remover (`app.pairWatch()`, `app.heart(bpm)`).
 - `layout.spec.ts` — 320, 360, 375, 390 e 420 px: sem rolagem lateral, modal do relógio e menu dentro do cartão, velocímetro sem invadir o giro.
 
 **Como os testes acham os elementos:** nunca por classe (com CSS Modules o nome muda no build). Usam `id` (`#rpm`, `#zone`, `#intervals`), `getByTestId(...)` (`interval`, `interval-goal`, `interval-tick`, `bike`, `bike-name`, `bike-select`, `gauge`, `gauge-band`, `rpm-box`, `panel-status`, `phone`, `nav`) e atributos de estado (`data-state="done|now|locked"`, `data-selected`, `data-on`, `data-visible`, `data-running` no `#clockModal`, `data-step` nas setas do relógio — `min+`, `min-`, `sec+`, `sec-` — e no − / + do FTP — `ftp-`, `ftp+`).

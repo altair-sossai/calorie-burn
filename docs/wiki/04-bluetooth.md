@@ -85,6 +85,24 @@ painel           valores normais                          │ "–", sem sinal, 
 
 Em `store.ingest`: se a leitura vier **zerada ou menor** que a anterior, mantém a anterior (`guardKcal`). Exceção: logo depois de um refresh (`kcalRestored`), a primeira leitura real **substitui** sem filtro — a bike pode ter sido reiniciada e a kcal salva não vale mais.
 
+## Batimentos do relógio (`ble/heart.ts`)
+
+O relógio (Xiaomi Smart Band 10 ou qualquer outro com o serviço padrão) **não** funciona como a Keiser: em vez de ouvir anúncios, o app **conecta** (GATT), acha o serviço `0x180D` (*Heart Rate*) e assina a característica `0x2A37` (*Heart Rate Measurement*). No pacote (`parseHeartRate`):
+
+| Byte | Campo |
+|---|---|
+| 0 | flags: bit 0 = bpm em 16 bits; bit 2 = o sensor sabe se está na pele; bit 1 = está |
+| 1 (ou 1–2, LE) | bpm (`0` = sem leitura) |
+
+`HeartMonitor` (status `idle` → `connecting` → `connected`):
+
+- `pair(all)` abre o seletor; o relógio só é guardado (`store.setHeart` → `ritmoQueimaRelogio`) se conectou e tem o serviço.
+- `resume(force)` é chamado junto do `resume` das bikes: reconecta se caiu (no máx. a cada 10 s), se a tentativa ficou pendurada (20 s) ou se está conectado mas mudo (20 s). Depois de um refresh usa `getDevices()`, onde o navegador suporta.
+- Cada tentativa tem um número (`attempt`): a resposta atrasada de uma tentativa antiga é ignorada.
+- `release()` no `pagehide` solta o relógio pra página nova conectar; `forget()` remove.
+
+No estado: `store.heart` (pareado), `store.heartLive` (última leitura) e `store.bpm()`, que segura o valor por `HOLD_MS` (20 s). A escuta das bikes ignora o relógio (`isBike` em `bluetooth.ts`).
+
 ## Bike simulada (`ble/simulator.ts`)
 
 `SIM_ID = -1`. A cada tick, `simStep` gera uma leitura: giro oscilando 64–84 rpm (`74 + sin(now/3000)×10`), watts = `rpm × 2,3 + marcha × 4`, kcal subindo devagar. Passa pelo mesmo `ingest` das bikes reais — por isso serve pra testar o app inteiro sem Bluetooth.

@@ -70,6 +70,12 @@ Como é normal mudar o FTP durante a aula, há um botão de FTP no topo: ele abr
 
 Falhas curtas de leitura não apagam o painel: %FTP, rpm e watts continuam mostrando o último valor por até **20 s sem sinal**. Só depois disso o %FTP vira traço, o ponteiro e o selo da zona somem e aparecem o aviso "sem sinal" e o botão "Reconectar bike" (a retomada automática da escuta em segundo plano continua começando após 4 s sem sinal). Com FTP 0/vazio, o velocímetro fica oculto.
 
+### Batimentos (relógio)
+
+Em **Configurar** (e na aba **Bike** durante a aula), a linha **Batimentos** abre a tela do relógio: toque em **Parear**, escolha o relógio e os batimentos passam a aparecer no painel, **em cima do giro** (com FTP 0, ao lado). Fechada a tela, ele continua ouvindo, e reconecta sozinho se cair. Tocar nos batimentos no painel abre a mesma tela. Sem relógio pareado, o painel não muda.
+
+Feito pra **Xiaomi Smart Band 10**, mas usa o serviço Bluetooth padrão de frequência cardíaca, então vale pra outros relógios e cintas. Antes de parear, ligue no relógio a transmissão de batimentos (Configurações → Compartilhar FC / *Share HR*) e, se ele não conectar, desconecte-o do app da bike. Diferente da bike, aqui há **conexão**, e o relógio pode aceitar só uma por vez. Depois de um refresh, se o navegador não lembrar do relógio, toque em **Reconectar**.
+
 ## Leitura da bike (Bluetooth)
 
 A Keiser M Series **transmite** os dados por BLE (broadcast), sem pareamento. O app usa **Web Bluetooth** (`navigator.bluetooth`) para escutar os anúncios (`companyIdentifier 0x0102`) e decodifica o pacote de 17 bytes (rpm, FC, watts, kcal, tempo, distância, marcha).
@@ -116,16 +122,16 @@ O Bluetooth funciona em `localhost` no Chrome/Edge do computador. No celular (Bl
 ```
 src/
   domain/      cálculos puros: marcos e recálculo, relógio/tempo digitado, previsão, zonas de FTP, sessão da aula
-  ble/         Bluetooth: pacote Keiser (keiser.ts), escuta e reconexão (bluetooth.ts), bike simulada
+  ble/         Bluetooth: pacote Keiser (keiser.ts), escuta e reconexão (bluetooth.ts), batimentos do relógio (heart.ts), bike simulada
   state/       estado do app e ações (store.ts) e localStorage (storage.ts)
   app/         runtime: liga o estado ao Bluetooth, ao relógio de 1 s, ao wake lock e aos eventos da página
-  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, EndClassDialog, Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
+  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, HeartDialog (relógio de batimentos), EndClassDialog, Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
   global.css   cores, base da página, ícones e botões; o resto do estilo fica em components/*.module.css (CSS Modules)
 e2e/           testes de fluxo com um Bluetooth falso que manda pacotes Keiser de verdade e um relógio controlável
 scripts/       screenshots.mjs (prints do README)
 ```
 
-A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
+A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`; o relógio fica em `ritmoQueimaRelogio`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
 
 ### Testes
 

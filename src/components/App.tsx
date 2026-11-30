@@ -7,6 +7,7 @@ import { ClockSync } from './ClockSync';
 import { EndClassDialog } from './EndClassDialog';
 import { FtpDialog } from './FtpDialog';
 import { Header } from './Header';
+import { HeartDialog } from './HeartDialog';
 import { LiveView } from './LiveView';
 import { SetupView } from './SetupView';
 
@@ -27,6 +28,7 @@ export function App({ runtime }: { runtime: Runtime }) {
         <footer class={s.version}>Versão {__APP_VERSION__}</footer>
         {runtime.store.clockModal && <ClockSync />}
         {runtime.store.ftpModal && <FtpDialog />}
+        {runtime.store.heartModal && <HeartDialog />}
         {runtime.store.endModal && <EndClassDialog />}
       </div>
     </RuntimeContext.Provider>

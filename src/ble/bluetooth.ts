@@ -4,6 +4,7 @@ import { KEISER_ID, readingFromAdvertisement, type AdvertisementLike, type Keise
 type AdvListener = (ev: AdvertisementLike) => void;
 export interface BleDevice {
   id: string;
+  name?: string | null;
   addEventListener(type: 'advertisementreceived', fn: AdvListener): void;
   removeEventListener(type: 'advertisementreceived', fn: AdvListener): void;
   watchAdvertisements?(opts?: { signal?: AbortSignal }): Promise<void>;
@@ -21,6 +22,9 @@ export interface BluetoothApi {
   removeEventListener(type: 'advertisementreceived', fn: AdvListener): void;
 }
 
+/** O seletor só deixa escolher bikes com nome M3…; um aparelho autorizado com outro nome (ex. o relógio) não é bike. */
+const BIKE_PREFIX = 'M3';
+
 /** Intervalo mínimo entre tentativas automáticas de retomar a escuta. */
 export const RESUME_MS = 10000;
 const LE_OPTS = { filters: [{ manufacturerData: [{ companyIdentifier: KEISER_ID }] }], keepRepeatedDevices: true };
@@ -32,6 +36,8 @@ export interface BluetoothDeps {
   bluetooth: () => BluetoothApi | undefined;
   now: () => number;
   isHidden: () => boolean;
+  /** aparelho autorizado que não é bike (o relógio de batimentos): não entra na escuta */
+  ignore?: (id: string) => boolean;
   onReading: (r: KeiserReading) => void;
   onChange: () => void;
 }
@@ -80,6 +86,10 @@ export class BluetoothController {
     return ctrl ? device.watchAdvertisements!({ signal: ctrl.signal }) : device.watchAdvertisements!();
   }
 
+  private isBike(d: BleDevice): boolean {
+    return !this.deps.ignore?.(d.id) && (!d.name || d.name.startsWith(BIKE_PREFIX));
+  }
+
   /** Reinicia a escuta das bikes já autorizadas. Sem `force`, respeita RESUME_MS desde a última tentativa. */
   async resume(force: boolean): Promise<void> {
     const bt = this.deps.bluetooth();
@@ -96,7 +106,7 @@ export class BluetoothController {
         catch (e) { console.warn('Bluetooth: getDevices falhou', e); }
       }
       for (const d of devices.values()) {
-        if (typeof d.watchAdvertisements !== 'function') continue;
+        if (typeof d.watchAdvertisements !== 'function' || !this.isBike(d)) continue;
         try { await this.watchDevice(d); }
         catch (e) { console.warn('Bluetooth: não foi possível retomar a escuta', e); }
       }
@@ -134,7 +144,7 @@ export class BluetoothController {
 
       // Filtra pelo nome anunciado M3, sem depender do filtro de fabricante no Bluefy.
       // optionalManufacturerData autoriza a leitura dos anúncios; não filtra a lista.
-      const attempts = [{ filters: [{ namePrefix: 'M3' }], optionalManufacturerData: [KEISER_ID] }, { filters: [{ namePrefix: 'M3' }] }];
+      const attempts = [{ filters: [{ namePrefix: BIKE_PREFIX }], optionalManufacturerData: [KEISER_ID] }, { filters: [{ namePrefix: BIKE_PREFIX }] }];
       let device: BleDevice | undefined;
       let requestError: unknown;
       for (let i = 0; i < attempts.length && !device; i++) {

@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStorage } from '../testing/helpers';
-import { KEYS, loadBikes, loadClass, loadConfig, saveClass, saveConfig } from './storage';
+import { KEYS, loadBikes, loadClass, loadConfig, loadHeart, saveClass, saveConfig, saveHeart } from './storage';
+
+describe('relógio', () => {
+  it('ida e volta, e remover', () => {
+    const kv = memoryStorage();
+    expect(loadHeart(kv)).toBeNull();
+    saveHeart(kv, { id: 'a', name: 'Band' });
+    expect(loadHeart(kv)).toEqual({ id: 'a', name: 'Band' });
+    saveHeart(kv, null);
+    expect(loadHeart(kv)).toBeNull();
+  });
+
+  it('ignora lixo', () => {
+    expect(loadHeart(memoryStorage({ [KEYS.heart]: { id: 3 } }))).toBeNull();
+    expect(loadHeart(memoryStorage({ [KEYS.heart]: { id: 'a' } }))).toEqual({ id: 'a', name: 'Relógio' });
+  });
+});
 
 describe('config', () => {
   it('ida e volta', () => {

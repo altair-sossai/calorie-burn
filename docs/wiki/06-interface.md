@@ -32,6 +32,7 @@ App                       ← único inscrito no store; redesenha tudo a cada em
 │       └── Forecast
 ├── ClockSync             ← modal do relógio (montado só com store.clockModal), por cima de tudo
 ├── FtpDialog             ← modal de FTP (só com store.ftpModal)
+├── HeartDialog           ← tela do relógio de batimentos (só com store.heartModal); HeartRow abre em SetupView e BikesView
 └── EndClassDialog        ← confirmação do "Editar aula" (só com store.endModal)
     (todos usam o Modal de Modal.tsx; relógio e FTP também o HoldButton)
 ```
@@ -95,6 +96,7 @@ Um `useEffect` com dependência `[s.confirmedIdx]` rola a lista pra deixar o úl
 ### `BikePanel.tsx` — o que aparece quando
 
 - `live = store.showBike()` (20 s): define rpm/watts/%FTP ou "–".
+- `#heartBox` (batimentos, em cima do giro) só com um relógio pareado; tocar abre o `HeartDialog`.
 - `#classTime` só com o relógio andando (desde o play; some se você desfaz um marco); `#zone` só com %FTP; `#nosig` e `#reconnect` só sem sinal (Reconectar não aparece pra bike simulada).
 - Com FTP 0 o velocímetro some e a grade do topo perde a classe `wide` (coluna maior pro velocímetro).
 

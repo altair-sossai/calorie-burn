@@ -2,6 +2,7 @@ import { useRuntime } from '../app/context';
 import { SIM_ID } from '../ble/simulator';
 import { bikeName, isSim, type Notice as NoticeData } from '../state/store';
 import s from './BikesView.module.css';
+import { HeartRow } from './HeartDialog';
 import { Icon } from './Icon';
 
 /** Aba Bike durante a aula: trocar de bike ou reconectar sem encerrar a aula. */
@@ -10,6 +11,7 @@ export function BikesView() {
   return (
     <div class="col" id="bikes">
       <BikePicker />
+      <HeartRow />
       <button class="btn ghost" id="backLive" onClick={() => store.nav('live')}>
         <Icon name="monitoring" /> Voltar ao painel
       </button>
@@ -91,7 +93,7 @@ function BikeRow({ id, deletable }: { id: number; deletable?: boolean }) {
   );
 }
 
-const NO_BLE = (
+export const NO_BLE = (
   <>
     Este navegador não tem <b>Web Bluetooth</b>. No <b>iPhone</b>, abra este app no navegador <b>Bluefy</b> (grátis na App Store) — Safari e
     Chrome do iOS não suportam. No <b>Android/PC</b>, use o <b>Chrome</b>. A página precisa estar em <b>HTTPS</b>.

@@ -20,6 +20,8 @@ new AppStore({ storage: localStorage, now: () => Date.now(), isListening: () => 
 | `bikes` | cadastro: `[7, 12]` |
 | `live` | última leitura da bike escolhida + `lastSeen` |
 | `detected` | `Map` id → última leitura de **todas** as bikes ouvidas |
+| `heart`, `heartLive` | relógio pareado e última leitura de batimentos (ver `bpm()`) |
+| `heartModal`, `heartNotice` | tela do relógio aberta e o aviso dentro dela |
 | `session` | a aula em andamento (`Session` da página 3) ou `null` |
 | `notice` | aviso junto da escolha da bike, na tela Configurar ou na aba Bike (sem Bluetooth / erro) |
 | `startBlock` | por que o "Iniciar aula" não abriu o relógio: `'noBike'` (nenhuma escolhida) ou `'noSignal'` (a escolhida não está respondendo); some quando a bike manda leitura ou você escolhe outra |
@@ -80,13 +82,14 @@ As ações da aula passam por `updateSession(fn)`: aplica a função pura do dom
 
 ## Persistência (`src/state/storage.ts`)
 
-Três chaves no `localStorage` — **as mesmas da versão antiga (arquivo único)**, então nada se perde na migração:
+Quatro chaves no `localStorage` — as três primeiras são **as mesmas da versão antiga (arquivo único)**, então nada se perde na migração:
 
 | Chave | Conteúdo |
 |---|---|
 | `ritmoQueimaCfg` | `{"goal":700,"total":45,"interval":8,"startKcal":0,"ftp":150,"chosen":7}` |
 | `ritmoQueimaBikes` | `[7,12]` — aceita também o formato antigo `[{"bikeId":7,"name":"…"}]` |
 | `ritmoQueimaAula` | `{startedAt, intervals, confirmedIdx, history, clock, kcal}` |
+| `ritmoQueimaRelogio` | relógio de batimentos pareado: `{id, name}` ou `null` |
 
 Regras:
 

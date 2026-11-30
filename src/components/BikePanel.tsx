@@ -14,6 +14,7 @@ export function BikePanel() {
   const pct = live ? ftpPercent(store.live.watts, ftp) : null;
   const zone = pct == null ? null : ftpZone(pct);
   const t = store.classMin();
+  const bpm = store.bpm();
 
   return (
     <div class={s.panel} id="bikepanel" data-zone={zone ?? undefined}>
@@ -33,9 +34,18 @@ export function BikePanel() {
             <div class={s.unit}>do FTP</div>
           </div>
         )}
-        <div class={s.rpm} data-testid="rpm-box">
-          <div class={s.value}><Icon name="autorenew" class={s.icon} /><span id="rpm">{live ? Math.round(store.live.rpm) : '–'}</span></div>
-          <div class={s.unit}>rpm</div>
+        <div class={s.side}>
+          {/* só com um relógio pareado; tocar abre a tela dele (reconectar, remover) */}
+          {store.heart && (
+            <button class={bpm == null ? `${s.heart} ${s.off}` : s.heart} id="heartBox" aria-label={`Batimentos: ${bpm ?? 'sem leitura'}. Abrir a tela do relógio`} onClick={() => store.openHeart()}>
+              <span class={s.value}><Icon name="favorite" class={s.icon} /><span id="bpm">{bpm ?? '–'}</span></span>
+              <span class={s.unit}>bpm</span>
+            </button>
+          )}
+          <div class={s.rpm} data-testid="rpm-box">
+            <div class={s.value}><Icon name="autorenew" class={s.icon} /><span id="rpm">{live ? Math.round(store.live.rpm) : '–'}</span></div>
+            <div class={s.unit}>rpm</div>
+          </div>
         </div>
       </div>
       <div class={s.stats}>
