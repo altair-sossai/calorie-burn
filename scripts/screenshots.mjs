@@ -32,7 +32,7 @@ for (const view of ['live', 'setup', 'clock']) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   await page.addInitScript(seed, view);
   await page.goto(base);
-  await page.addStyleTag({ content: '*{transition:none!important}' });
+  await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
   if (view === 'clock') await page.click('#startBtn');
   await page.waitForTimeout(2500); // leituras da bike simulada + fontes
   if (view === 'live') await page.evaluate(() => { const b = document.getElementById('intervals'); b.scrollTop = b.children[1].offsetTop; });

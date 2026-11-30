@@ -30,4 +30,5 @@
 .done .delta{color:var(--good)}
 
 .check{font-size:22px;color:var(--line);flex:0 0 auto}
+.now .check{color:var(--red-hi)}
 .done .check{color:var(--good)}

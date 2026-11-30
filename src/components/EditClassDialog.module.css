@@ -1,0 +1,20 @@
+.form{display:flex;flex-direction:column;gap:8px}
+
+/* rótulo à esquerda, − [ 700 ] + à direita */
+.row{display:grid;grid-template-columns:minmax(0,1fr) 172px;align-items:center;gap:8px}
+.row label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:5px}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.bump{height:44px}
+.bump :global(.mi){font-size:24px}
+.stepper input{
+  width:100%;min-width:0;background:none;border:1px solid transparent;border-radius:8px;color:var(--text);text-align:center;
+  font-family:"Oswald",sans-serif;font-weight:700;font-size:24px;line-height:1.1;padding:4px 0;font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;appearance:textfield;
+}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper input:focus{outline:none;border-color:var(--red)}
+
+/* duas linhas sempre: o modal não muda de altura enquanto os valores mudam */
+.info{margin:2px 0 0;text-align:center;font-size:13px;line-height:1.4;color:var(--muted);min-height:2.8em}
+.end{align-self:center;background:none;border:0;padding:6px 10px;color:var(--bad);font:inherit;font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}
+.end:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:8px}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rebuildFuture } from './intervals';
 import { bonusLevel, buildIntervals, intervalDelta, kcalProgress, recalcFuture, targetAt, timeProgress } from './intervals';
 
 const plan = { startKcal: 0, goal: 700, total: 45, interval: 8 };
@@ -92,5 +93,27 @@ describe('bonusLevel', () => {
     expect(bonusLevel(700, 700)).toEqual({ baseline: 700, goal: 750 });
     expect(bonusLevel(749, 700)).toEqual({ baseline: 700, goal: 750 });
     expect(bonusLevel(760, 700)).toEqual({ baseline: 750, goal: 800 });
+  });
+});
+
+describe('rebuildFuture', () => {
+  const plan = { startKcal: 0, goal: 700, total: 45, interval: 8 };
+  it('nada feito = igual a montar do zero', () => {
+    expect(rebuildFuture(buildIntervals(plan), 0, 0, plan).map((i) => [i.start, i.end, Math.round(i.goal)])).toEqual(
+      buildIntervals(plan).map((i) => [i.start, i.end, Math.round(i.goal)]),
+    );
+  });
+  it('mantém os feitos e conta o intervalo novo a partir do último, ancorado na kcal em que ele foi feito', () => {
+    const cur = recalcFuture(buildIntervals(plan), 0, 100, plan); // marco 8 feito com 100 kcal
+    const next = rebuildFuture(cur, 1, 999, { ...plan, goal: 840, interval: 10 });
+    expect(next.map((i) => [i.start, i.end])).toEqual([[0, 8], [8, 18], [18, 28], [28, 38], [38, 45]]);
+    expect(next[0]).toEqual(cur[0]);
+    expect(next[1].baseline).toBe(100);
+    expect(next[1].goal).toBeCloseTo(100 + 740 * (10 / 37));
+    expect(next.at(-1)!.goal).toBeCloseTo(840);
+  });
+  it('meta abaixo do que já foi feito: os próximos ficam na kcal do último feito', () => {
+    const cur = recalcFuture(buildIntervals(plan), 0, 300, plan);
+    expect(rebuildFuture(cur, 1, 300, { ...plan, goal: 200 }).slice(1).every((i) => i.goal === 300)).toBe(true);
   });
 });

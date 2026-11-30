@@ -43,6 +43,8 @@ export function IntervalList() {
 }
 
 type CardState = 'done' | 'now' | 'locked';
+/** concluiu: o ícone "salta" uma vez; o atual pulsa */
+const ICON_ANIM: Record<CardState, string> = { done: 'a-pop', now: 'a-pulse', locked: '' };
 
 function cardClass(state: CardState, clickable: boolean): string {
   return `${s.card} ${s[state]}${clickable ? ` ${s.clickable}` : ''}`;
@@ -65,7 +67,7 @@ function IntervalCard({ iv, cur, t, state, onClick }: { iv: Interval; cur: numbe
           <span class={s.delta} data-testid="interval-delta">+{intervalDelta(iv)} kcal</span>
         </div>
       </div>
-      <Icon name={state === 'done' ? 'check_circle' : 'radio_button_unchecked'} class={s.check} />
+      <Icon key={state} name={state === 'done' ? 'check_circle' : 'radio_button_unchecked'} class={`${s.check} ${ICON_ANIM[state]}`} />
     </div>
   );
 }
@@ -81,7 +83,7 @@ function BonusCard({ cur, level }: { cur: number; level: { baseline: number; goa
         <div class={s.bar}><span class={s.fill} style={{ width: `${Math.round(frac * 100)}%` }} /></div>
         <div class={s.goals}><span class={s.goal} data-testid="interval-goal">{Math.round(level.goal)} kcal</span></div>
       </div>
-      <Icon name={state === 'done' ? 'check_circle' : 'radio_button_unchecked'} class={s.check} />
+      <Icon key={state} name={state === 'done' ? 'check_circle' : 'radio_button_unchecked'} class={`${s.check} ${ICON_ANIM[state]}`} />
     </div>
   );
 }

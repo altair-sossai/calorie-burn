@@ -45,7 +45,7 @@
 .heart.off .icon{color:var(--muted)}
 .heart:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 
-/* embaixo o resultado: kcal e watts */
+/* embaixo o resultado: kcal e watts (depois da meta, o troféu) */
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:7px 6px 6px;text-align:center}
 .stat .value{font-size:44px}
@@ -53,6 +53,7 @@
 .stat .unit{font-size:12px;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px}
 .kcal .value{color:var(--red-hi)}
 .kcal .icon{color:#ff7a1a}
+.kcal .reached{color:var(--gold);font-weight:600;letter-spacing:.06em}
 .watts .icon{color:var(--gold)}
 
 .panel .reconnect{width:100%;margin-top:8px;padding:10px;font-size:14px}

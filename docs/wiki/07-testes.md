@@ -100,7 +100,7 @@ test('sem sinal: segura os valores por 20 s', async ({ app }) => {
 
 ### Arquivos
 
-- `setup-and-bikes.spec.ts` — Configurar (sem menu, sem kcal inicial), iniciar só com a bike respondendo, relógio parado até o play e kcal inicial da bike, entrar com a aula andando, cadastro via Bluetooth, formato antigo, simulada, menu da aula (5 botões), aba Bike sem encerrar, editar aula com confirmação, sem Bluetooth, erro.
+- `setup-and-bikes.spec.ts` — Configurar (sem menu, sem kcal inicial), iniciar só com a bike respondendo, relógio parado até o play e kcal inicial da bike, entrar com a aula andando, cadastro via Bluetooth, formato antigo, simulada, menu da aula (5 botões), aba Bike sem encerrar, encerrar aula com confirmação, sem Bluetooth, erro.
 - `live.spec.ts` — marcos, velocímetro nos limites, glitch, sinal de 20 s, FTP, relógio (modal em contagem regressiva, ajustes na hora), tempo ao lado da zona, toques, refresh, +50, fim.
 - `heart.spec.ts` — relógio de batimentos: parear, 20 s sem leitura, reconexão, refresh, erro, remover (`app.pairWatch()`, `app.heart(bpm)`).
 - `layout.spec.ts` — 320, 360, 375, 390 e 420 px: sem rolagem lateral, modal do relógio e menu dentro do cartão, velocímetro sem invadir o giro.
@@ -124,6 +124,8 @@ npx playwright test --headed --debug
 ```
 
 Esse abre o navegador e para em cada passo.
+
+**Animações:** o `playwright.config.ts` pede menos movimento (`reducedMotion: 'reduce'`), porque com vários navegadores em paralelo elas atrasam os testes de relógio. `layout.spec.ts` e a meta batida ligam de volta.
 
 ## Escrevendo um teste novo
 

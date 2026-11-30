@@ -8,7 +8,7 @@ export function Forecast() {
   const f = store.forecast();
   return (
     <div class={s.forecast} id="forecast">
-      <Icon name="trending_up" class={s.icon} />
+      <Icon name="trending_up" class={f.kcal != null ? `${s.icon} a-bob` : s.icon} />
       <div class={s.text}>
         <div class={s.label} id="fcLabel">{f.label}</div>
         <div class={s.kcal}><span id="fcKcal">{f.kcal ?? '–'}</span> <small>kcal</small></div>

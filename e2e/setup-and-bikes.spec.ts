@@ -72,6 +72,7 @@ test.describe('Configurar', () => {
     await page.waitForTimeout(300);
     await expect(app.$('clockTime')).toHaveText(held); // soltou: para
 
+    await app.advert({ kcal: 50 }); // a bike segue transmitindo (passados 4 s sem leitura, a aula não começa)
     await app.$('clockCancel').click(); // cancelar não começa a aula
     await expect(app.$('clockModal')).toHaveCount(0);
     await expect(app.$('setup')).toBeVisible();
@@ -110,7 +111,6 @@ test.describe('Bikes', () => {
   test('buscar, adicionar, selecionar e excluir pelo Bluetooth', async ({ app, page }) => {
     await app.open();
     await expect(page.locator('#bikeList').getByTestId('bike-name')).toHaveText(['Bike simulada']);
-    await expect(app.$('bikeEmpty')).toBeVisible();
     await expect(app.$('scanHint')).toBeVisible();
 
     await app.$('scan').click();
@@ -122,7 +122,6 @@ test.describe('Bikes', () => {
     await page.locator('#detectedList [data-act="add"]').click();
     await expect(page.locator('#bikeList').getByTestId('bike-name')).toHaveText(['Bike 7', 'Bike simulada']);
     await expect(app.$('detectedList')).toHaveCount(0);
-    await expect(app.$('bikeEmpty')).toHaveCount(0);
 
     await page.locator('#bikeList').getByTestId('bike-select').filter({ hasText: 'Bike 7' }).click();
     await expect(page.locator('#bikeList [data-selected] [data-testid="bike-name"]')).toHaveText('Bike 7');
@@ -177,21 +176,26 @@ test.describe('durante a aula', () => {
     await expect(app.cards()).toHaveCount(6); // a mesma aula
   });
 
-  test('editar aula pede confirmação, encerra e volta pra Configurar', async ({ app, page }) => {
+  test('encerrar aula pede confirmação e volta pra Configurar', async ({ app, page }) => {
+    const askEnd = async () => {
+      await app.$('navEdit').click();
+      await app.$('planEnd').click();
+      await expect(app.$('planModal')).toHaveCount(0);
+    };
     await app.open();
     await app.startWithSim();
-    await app.$('navEdit').click();
+    await askEnd();
     await expect(app.$('endModal')).toContainText('encerrada');
     await app.$('endCancel').click(); // continuar aula
     await expect(app.$('endModal')).toHaveCount(0);
     await expect(app.$('live')).toBeVisible();
 
-    await app.$('navEdit').click();
+    await askEnd();
     await page.keyboard.press('Escape'); // Esc também continua
     await expect(app.$('endModal')).toHaveCount(0);
     await expect(app.$('live')).toBeVisible();
 
-    await app.$('navEdit').click();
+    await askEnd();
     await app.$('endConfirm').click();
     await expect(app.$('endModal')).toHaveCount(0);
     await expect(app.$('setup')).toBeVisible();

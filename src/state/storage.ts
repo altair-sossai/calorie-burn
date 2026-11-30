@@ -86,6 +86,7 @@ export function loadClass(kv: KV): StoredClass | null {
     history,
     clock: ck && num(ck.at) && num(ck.min) != null ? { at: ck.at, min: ck.min } : null,
     kcal: num(c.kcal) ?? 0,
+    ...(num(c.celebratedGoal) != null ? { celebratedGoal: c.celebratedGoal as number } : {}),
   };
 }
 export function saveClass(kv: KV, c: StoredClass): void {

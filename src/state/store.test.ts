@@ -3,7 +3,7 @@ import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID } from '../ble/simulator';
 import { fakeClock, memoryStorage } from '../testing/helpers';
 import { KEYS } from './storage';
-import { AppStore, FORECAST_REFRESH_MS, HOLD_MS, STALE_MS } from './store';
+import { AppStore, CELEBRATION_MS, FORECAST_REFRESH_MS, HOLD_MS, STALE_MS } from './store';
 
 const reading = (o: Partial<KeiserReading> = {}): KeiserReading => ({
   realtime: true, id: 7, rpm: 80, hr: 130, watts: 150, kcal: 30, min: 1, sec: 2, dist: 1, distUnit: 'km', gear: 12, ...o,
@@ -368,6 +368,15 @@ describe('aula', () => {
     expect(store.forecast().diff).toBe(store.forecast().kcal! - 800);
   });
 
+  it('bater a meta atualiza a previsão na hora (não fica "abaixo da meta")', () => {
+    const { store } = started();
+    store.syncClock(20);
+    store.ingest(reading({ kcal: 300 }));
+    expect(store.forecast().diff!).toBeLessThan(0);
+    store.ingest(reading({ kcal: 702 }));
+    expect(store.forecast().diff!).toBeGreaterThan(0);
+  });
+
   it('previsão depois do fim acompanha a kcal ao vivo', () => {
     const { store } = started();
     store.syncClock(46);
@@ -388,5 +397,64 @@ describe('aula', () => {
     const { store } = make();
     store.bleError(new Error('falhou'), true);
     expect(store.view).toBe('setup');
+  });
+});
+
+describe('editar a aula e bater a meta', () => {
+  const running = () => {
+    const m = make();
+    m.store.selectBike(7);
+    m.store.ingest(reading({ kcal: 0 }));
+    m.store.requestStart();
+    m.store.beginClass();
+    return m;
+  };
+
+  it('updatePlan muda a aula, a configuração e o salvo, sem encerrar', () => {
+    const { store, saved } = running();
+    const { startedAt } = store.session!;
+    store.openPlan();
+    expect(store.planModal).toBe(true);
+    store.updatePlan({ goal: 900, total: 60, interval: 10 });
+    expect(store.planModal).toBe(false);
+    expect(store.session!.startedAt).toBe(startedAt);
+    expect(store.session!.intervals.map((i) => i.end)).toEqual([10, 20, 30, 40, 50, 60]);
+    expect(store.inputs).toMatchObject({ goal: '900', total: '60', interval: '10' });
+    expect(saved(KEYS.cfg)).toMatchObject({ goal: 900, total: 60, interval: 10 });
+    expect(saved(KEYS.cls).intervals).toHaveLength(6);
+  });
+
+  it('salvar sem mudar nada não mexe na aula', () => {
+    const { store } = running();
+    const before = store.session;
+    store.updatePlan({ goal: 700, total: 45, interval: 8 });
+    expect(store.session).toBe(before);
+  });
+
+  it('comemora uma vez, some sozinho e continua contando', () => {
+    const { store, clock, saved, kv } = running();
+    store.ingest(reading({ kcal: 705 }));
+    store.tick();
+    expect(store.celebration).toMatchObject({ goal: 700 });
+    expect(store.goalReached()).toBe(true);
+    clock.advance(CELEBRATION_MS);
+    store.tick();
+    expect(store.celebration).toBeNull();
+    store.ingest(reading({ kcal: 730 }));
+    store.tick();
+    expect(store.live.kcal).toBe(730);
+    expect(store.celebration).toBeNull();
+    expect(saved(KEYS.cls).celebratedGoal).toBe(700);
+
+    // refresh não repete
+    const again = new AppStore({ storage: kv, now: clock.now });
+    again.load();
+    again.tick();
+    expect(again.celebration).toBeNull();
+    // subiu a meta e bateu de novo: comemora
+    again.updatePlan({ goal: 800, total: 45, interval: 8 });
+    again.ingest(reading({ kcal: 800 }));
+    again.tick();
+    expect(again.celebration).toMatchObject({ goal: 800 });
   });
 });

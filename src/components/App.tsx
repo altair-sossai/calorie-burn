@@ -3,7 +3,9 @@ import { RuntimeContext } from '../app/context';
 import type { Runtime } from '../app/runtime';
 import s from './App.module.css';
 import { BikesView } from './BikesView';
+import { Celebration } from './Celebration';
 import { ClockSync } from './ClockSync';
+import { EditClassDialog } from './EditClassDialog';
 import { EndClassDialog } from './EndClassDialog';
 import { FtpDialog } from './FtpDialog';
 import { Header } from './Header';
@@ -26,9 +28,11 @@ export function App({ runtime }: { runtime: Runtime }) {
           {view === 'live' && <LiveView />}
         </div>
         <footer class={s.version}>Versão {__APP_VERSION__}</footer>
+        <Celebration />
         {runtime.store.clockModal && <ClockSync />}
         {runtime.store.ftpModal && <FtpDialog />}
         {runtime.store.heartModal && <HeartDialog />}
+        {runtime.store.planModal && <EditClassDialog />}
         {runtime.store.endModal && <EndClassDialog />}
       </div>
     </RuntimeContext.Provider>

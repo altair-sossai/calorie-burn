@@ -14,7 +14,7 @@ flowchart LR
   C -->|Cancelar| S
   C -->|Iniciar = play| L[Painel ao vivo]
   L <-->|menu do topo| B[Bike<br/>trocar/reconectar]
-  L -->|Editar aula<br/>encerra a aula| S
+  L -->|Editar aula → Encerrar| S
 ```
 
 - **Configurar** (`components/SetupView.tsx`): a única tela antes da aula, sem menu no topo. Os parâmetros (meta, FTP, aula, intervalo) e, embaixo, a escolha da bike (`BikePicker`): busca via Bluetooth, bikes detectadas, cadastro e a **Bike simulada**, que está sempre lá.
@@ -22,7 +22,7 @@ flowchart LR
 - **Painel ao vivo** (`components/LiveView.tsx`): a aula acontecendo.
 - **Bike** (`components/BikesView.tsx`): só durante a aula — o mesmo `BikePicker` + "Voltar ao painel", pra trocar ou reconectar a bike sem encerrar a aula.
 
-Durante a aula o topo tem 5 botões: **painel**, **bike**, **relógio** (reabre o modal), **FTP** (um modal: digita ou − / + de 5 em 5) e **editar aula** (pede confirmação, encerra a aula e volta pra Configurar).
+Durante a aula o topo tem 5 botões: **painel**, **bike**, **relógio** (reabre o modal), **FTP** (um modal: digita ou − / + de 5 em 5) e **editar aula** (muda meta, tempo e intervalo sem encerrar; **Encerrar a aula**, com confirmação, volta pra Configurar).
 
 Não tem campo de "kcal inicial": no play o app usa a kcal que a bike está mostrando naquele momento. Por isso o **Iniciar aula** só abre o relógio se a bike escolhida estiver respondendo (a simulada sempre responde).
 

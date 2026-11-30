@@ -298,3 +298,76 @@ test.describe('refresh e fim da aula', () => {
     await expect(app.$('fcDiff')).toHaveText('+60da meta');
   });
 });
+
+test.describe('editar a aula sem encerrar', () => {
+  test('meta, tempo e intervalo mudam; marcos feitos e relógio continuam', async ({ app, page }) => {
+    await startClass(app);
+    await app.setClock('10:00');
+    expect(await app.states()).toBe('done,now,-,-,-,-');
+    await app.$('navEdit').click();
+    await expect(app.$('plan-goal')).toHaveValue('700');
+    await expect(app.$('planInfo')).toContainText('Faltam 670 kcal em');
+    await page.locator('[data-step="goal+"]').click();
+    await expect(app.$('plan-goal')).toHaveValue('710');
+    await app.$('plan-goal').fill('');
+    await expect(app.$('planSave')).toBeDisabled();
+    await app.$('plan-goal').fill('800');
+    await app.$('plan-total').fill('50');
+    await app.$('plan-interval').fill('10');
+    await app.$('planSave').click();
+    await expect(app.$('planModal')).toHaveCount(0);
+    await expect(page.getByTestId('interval-num')).toHaveText(['8min', '18min', '28min', '38min', '48min', '50min']);
+    await expect(page.getByTestId('interval-goal').last()).toHaveText('800 kcal');
+    expect(await app.states()).toBe('done,now,-,-,-,-');
+    await expect(app.$('classTime')).toHaveText(/^schedule10:0\d$/);
+
+    await app.reload(); // sobrevive ao refresh
+    await expect(page.getByTestId('interval-goal').last()).toHaveText('800 kcal');
+    expect(await app.states()).toBe('done,now,-,-,-,-');
+  });
+
+  test('cancelar e Esc não mudam nada', async ({ app, page }) => {
+    await startClass(app);
+    await app.$('navEdit').click();
+    await app.$('plan-goal').fill('900');
+    await app.$('planCancel').click();
+    await app.$('navEdit').click();
+    await expect(app.$('plan-goal')).toHaveValue('700');
+    await app.$('plan-goal').fill('900');
+    await page.keyboard.press('Escape');
+    await expect(app.$('planModal')).toHaveCount(0);
+    await expect(page.getByTestId('interval-goal').last()).toHaveText('700 kcal');
+  });
+});
+
+test.describe('meta batida', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('dá os parabéns uma vez e continua contando', async ({ app }) => {
+    await startClass(app);
+    await app.setClock('30:00');
+    await expect(app.$('celebration')).toHaveCount(0);
+    await app.advert({ kcal: 700 });
+    await expect(app.$('celebration')).toContainText('Você bateu a meta de 700 kcal');
+    await expect(app.$('goalReached')).toContainText('meta batida');
+    // não bloqueia: o painel segue contando e os botões do topo funcionam
+    await app.advert({ kcal: 712 });
+    await expect(app.$('kcal')).toHaveText('712');
+    await app.$('navFtp').click();
+    await app.$('ftpCancel').click();
+    await app.advance(9000);
+    await expect(app.$('celebration')).toHaveCount(0);
+    await app.reload();
+    await app.tick();
+    await expect(app.$('celebration')).toHaveCount(0); // não repete
+    await app.advert({ kcal: 720 });
+    await expect(app.$('kcal')).toHaveText('720');
+  });
+
+  test('tocar no cartão fecha', async ({ app }) => {
+    await startClass(app);
+    await app.advert({ kcal: 700 });
+    await app.$('celebrationCard').click();
+    await expect(app.$('celebration')).toHaveCount(0);
+  });
+});

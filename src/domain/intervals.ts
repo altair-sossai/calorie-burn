@@ -43,6 +43,29 @@ export function recalcFuture(intervals: Interval[], fromIdx: number, actualKcal:
   });
 }
 
+/**
+ * Mudou a meta, o tempo ou o intervalo no meio da aula: mantém os `done` primeiros marcos e refaz os seguintes, de
+ * `plan.interval` em `plan.interval` minutos a partir do último feito, ancorados na kcal em que ele foi feito
+ * (`kcal`, a de agora, só se não havia marco depois dele — a aula tinha acabado e foi esticada).
+ */
+export function rebuildFuture(intervals: Interval[], done: number, kcal: number, plan: ClassPlan): Interval[] {
+  const kept = intervals.slice(0, done);
+  const fromT = done > 0 ? kept[done - 1].end : 0;
+  const anchor = done > 0 ? (intervals[done]?.baseline ?? kcal) : plan.startKcal;
+  const remainingKcal = Math.max(0, plan.goal - anchor);
+  const future: Interval[] = [];
+  let start = fromT;
+  let baseline = anchor;
+  while (start < plan.total) {
+    const end = Math.min(plan.total, start + plan.interval);
+    const goal = anchor + (remainingKcal * (end - fromT)) / (plan.total - fromT);
+    future.push({ start, end, baseline, goal });
+    start = end;
+    baseline = goal;
+  }
+  return [...kept, ...future];
+}
+
 /** Quanto falta fazer no bloco, pela diferença dos valores já arredondados (bate com as metas mostradas). */
 export function intervalDelta(iv: Interval): number {
   return Math.max(0, Math.round(iv.goal) - Math.round(iv.baseline));

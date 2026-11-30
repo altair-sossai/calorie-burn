@@ -19,7 +19,7 @@ export function HeartRow() {
   const st = useHeartStatus();
   return (
     <button class={s.row} id="heartRow" onClick={() => store.openHeart()}>
-      <Icon name="watch" />
+      <Icon name="watch" class={st.on ? 'a-pulse' : undefined} />
       <span class={s.name}>{store.heart ? store.heart.name : 'Parear relógio'}</span>
       {store.heart && <span class={st.on ? `${s.pill} ${s.on}` : s.pill} id="heartRowStatus">{st.text}</span>}
       <Icon name="chevron_right" />
@@ -45,7 +45,7 @@ export function HeartDialog() {
             <span class={st.on ? `${s.pill} ${s.on}` : s.pill} id="heartStatus">{st.text}</span>
           </div>
           <div class={bpm == null ? `${s.bpm} ${s.off}` : s.bpm}>
-            <Icon name="favorite" class={s.heart} /><span id="heartBpm">{bpm ?? '–'}</span><small>bpm</small>
+            <Icon name="favorite" class={bpm == null ? s.heart : `${s.heart} a-beat`} /><span id="heartBpm">{bpm ?? '–'}</span><small>bpm</small>
           </div>
         </div>
       )}
@@ -68,7 +68,7 @@ export function HeartDialog() {
         <>
           {heart.status !== 'connected' && (
             <button class="btn" id="heartReconnect" disabled={busy} onClick={() => void reconnectHeart()}>
-              <Icon name="bluetooth_searching" /> {busy ? 'Conectando…' : 'Reconectar'}
+              <Icon name="bluetooth_searching" class={busy ? 'a-pulse' : undefined} /> {busy ? 'Conectando…' : 'Reconectar'}
             </button>
           )}
           <div class="modalActions">
@@ -82,7 +82,7 @@ export function HeartDialog() {
           <div class="modalActions">
             <button class="btn ghost" id="heartClose" onClick={close}>Fechar</button>
             <button class="btn" id="heartPair" disabled={busy} onClick={() => void pairHeart()}>
-              <Icon name="bluetooth_searching" /> {busy ? 'Conectando…' : 'Parear'}
+              <Icon name="bluetooth_searching" class={busy ? 'a-pulse' : undefined} /> {busy ? 'Conectando…' : 'Parear'}
             </button>
           </div>
         </>

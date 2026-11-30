@@ -51,7 +51,7 @@ Ver [página 10](10-javascript-e-navegador.md#tempo-datenow-e-setinterval). O ru
 
 ## Por que não `prompt`, `alert` e `confirm`
 
-São caixas nativas, **bloqueantes** (o JavaScript para até a pessoa responder), sem estilo nenhum e com cara diferente em cada navegador — no Bluefy do iPhone, por exemplo, mostram o endereço da página no título. Por isso o app não usa nenhuma: FTP, digitar o tempo do relógio e a confirmação do **Editar aula** são modais próprios (`Modal.tsx`), que seguem o visual do app, mostram o erro ali mesmo (em vez de um `alert`) e fecham com Esc ou tocando fora. Os testes de fluxo falham se aparecer qualquer caixa nativa (`page.on('dialog')` no `fixtures.ts`).
+São caixas nativas, **bloqueantes** (o JavaScript para até a pessoa responder), sem estilo nenhum e com cara diferente em cada navegador — no Bluefy do iPhone, por exemplo, mostram o endereço da página no título. Por isso o app não usa nenhuma: FTP, digitar o tempo do relógio e o **Editar aula** são modais próprios (`Modal.tsx`), que seguem o visual do app, mostram o erro ali mesmo (em vez de um `alert`) e fecham com Esc ou tocando fora. Os testes de fluxo falham se aparecer qualquer caixa nativa (`page.on('dialog')` no `fixtures.ts`).
 
 ## `element.scrollTo`
 

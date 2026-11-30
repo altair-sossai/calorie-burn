@@ -9,12 +9,16 @@ import { Icon } from './Icon';
 export function BikesView() {
   const { store } = useRuntime();
   return (
-    <div class="col" id="bikes">
-      <BikePicker />
-      <HeartRow />
-      <button class="btn ghost" id="backLive" onClick={() => store.nav('live')}>
-        <Icon name="monitoring" /> Voltar ao painel
-      </button>
+    <div class="view" id="bikes">
+      <div class="col scroll">
+        <BikePicker />
+        <HeartRow />
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="backLive" onClick={() => store.nav('live')}>
+          <Icon name="monitoring" /> Voltar ao painel
+        </button>
+      </div>
     </div>
   );
 }
@@ -34,7 +38,7 @@ export function BikePicker() {
           <span class={conn.on ? `${s.pill} ${s.on}` : s.pill} id="connPill">{conn.text}</span>
         </div>
         {ble.scanMode === 'all' ? (
-          <button class="btn ghost" id="scan" disabled><Icon name="bluetooth_searching" /> Ouvindo…</button>
+          <button class="btn ghost" id="scan" disabled><Icon name="bluetooth_searching" class="a-pulse" /> Ouvindo…</button>
         ) : ble.scanMode === 'device' ? (
           <button class="btn ghost" id="scan" onClick={scan}><Icon name="add" /> Adicionar outra</button>
         ) : (
@@ -54,18 +58,15 @@ export function BikePicker() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : (!store.bikes.length || ble.scanMode !== 'idle') && (
           <div class={s.empty} id="scanHint">
-            Selecione M3 na janela Bluetooth e continue pedalando. As bikes detectadas aparecem aqui; toque em + pra adicionar.
+            Busque, selecione M3 na janela Bluetooth e continue pedalando. As bikes detectadas aparecem aqui; toque em + pra adicionar.
           </div>
         )}
       </div>
 
       {store.notice && <Notice notice={store.notice} />}
 
-      {!store.bikes.length && (
-        <p class={s.empty} id="bikeEmpty">Nenhuma bike sua cadastrada ainda — toque em "Buscar bike" e depois em + pra adicionar.</p>
-      )}
       <div class={s.list} id="bikeList">
         {mine.map((id) => <BikeRow key={id} id={id} deletable />)}
         <BikeRow id={SIM_ID} />

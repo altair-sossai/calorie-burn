@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures';
 
+// aqui com as animações ligadas, como no celular
+test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
 for (const width of [320, 360, 375, 390, 420]) {
   test(`layout em ${width}px`, async ({ app, page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -59,3 +62,37 @@ for (const width of [320, 360, 375, 390, 420]) {
     expect(await noHorizontalScroll()).toBe(true);
   });
 }
+
+for (const [width, height] of [[320, 568], [390, 664]]) {
+  test(`botões principais à vista sem rolar em ${width}x${height}`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.open();
+    await expect(app.$('startBtn')).toBeInViewport({ ratio: 1 });
+    await app.$('startBtn').click(); // sem bike: o aviso também aparece
+    await expect(app.$('startBlock')).toBeInViewport({ ratio: 1 });
+    await app.$('heartRow').click();
+    await expect(app.$('heartPair')).toBeInViewport({ ratio: 1 });
+    await app.$('heartClose').click();
+    await app.startWithSim();
+    await app.$('navBikes').click();
+    await expect(app.$('backLive')).toBeInViewport({ ratio: 1 });
+    await app.$('navEdit').click();
+    await expect(app.$('planSave')).toBeInViewport({ ratio: 1 });
+    const [a, b] = await Promise.all([app.$('planModal').boundingBox(), page.getByTestId('phone').boundingBox()]);
+    expect(a!.y).toBeGreaterThanOrEqual(b!.y);
+    expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+}
+
+test.describe('menos movimento', () => {
+  test('quem pediu menos movimento no sistema não vê animação', async ({ app, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await app.open();
+    await app.startWithSim();
+    await expect(app.$('rpm')).not.toHaveText('–');
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length)).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length)).toBeGreaterThan(0);
+  });
+});

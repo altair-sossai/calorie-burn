@@ -1,5 +1,5 @@
 import { classMin } from './classTime';
-import { buildIntervals, recalcFuture } from './intervals';
+import { buildIntervals, rebuildFuture, recalcFuture } from './intervals';
 import type { ClassPlan, Clock, Interval } from './types';
 
 /**
@@ -14,6 +14,8 @@ export interface Session {
   confirmedIdx: number;
   history: Interval[][];
   clock: Clock | null;
+  /** maior meta já comemorada nesta aula (os parabéns não se repetem num refresh, só se a meta subir) */
+  celebratedGoal?: number;
 }
 
 export function newSession(plan: ClassPlan, now: number): Session {
@@ -67,4 +69,25 @@ export function syncClock(s: Session, min: number, kcal: number, plan: ClassPlan
   let next = s;
   while (next.confirmedIdx > 0 && next.intervals[next.confirmedIdx - 1].end > min) next = popConfirmed(next);
   return autoAdvance({ ...next, clock: { at: now, min } }, kcal, plan, now);
+}
+
+/**
+ * Aula editada sem encerrar (`plan` novo): os marcos feitos e o relógio continuam e os próximos são refeitos. O
+ * histórico de desfazer também passa pro plano novo. Com a aula encurtada, os marcos feitos que terminavam depois do
+ * novo fim saem; os que já passaram pelo relógio são concluídos.
+ */
+export function replan(s: Session, kcal: number, plan: ClassPlan, now: number): Session {
+  const done = s.intervals.slice(0, s.confirmedIdx).filter((iv) => iv.end <= plan.total).length;
+  const next: Session = {
+    ...s,
+    confirmedIdx: done,
+    intervals: rebuildFuture(s.intervals, done, kcal, plan),
+    history: s.history.slice(0, done).map((snap, i) => rebuildFuture(snap, i, kcal, plan)),
+  };
+  return autoAdvance(next, kcal, plan, now);
+}
+
+/** Bateu a meta agora? (kcal que a bike já tinha no começo não conta; cada meta só é comemorada uma vez) */
+export function shouldCelebrate(s: Session, kcal: number, plan: ClassPlan): boolean {
+  return plan.goal > plan.startKcal && kcal >= plan.goal && (s.celebratedGoal == null || plan.goal > s.celebratedGoal);
 }

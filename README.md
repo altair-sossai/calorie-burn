@@ -50,7 +50,13 @@ As bikes só entram na lista **via Bluetooth**: você busca, toca em "+" na bike
 1. **Configurar** (antes da aula, sem menu no topo) — meta (kcal), **FTP (watts)**, tempo da aula e intervalo (min); logo abaixo, a bike: busca via Bluetooth, adiciona as detectadas, exclui as que não usa mais e escolhe qual está em uso; e o botão "Iniciar aula", que abre o relógio.
 2. **Painel ao vivo** — um cartão por marco (minuto final em destaque, meta cumulativa, quanto falta no bloco); e o essencial da bike: %FTP e rpm em destaque (o que o instrutor pede), kcal e watts logo abaixo, colados nos marcos.
 
-Durante a aula, o topo só tem o que faz sentido mudar sem recomeçar: **painel**, **bike** (trocar de bike ou reconectar o Bluetooth, sem encerrar a aula), **relógio**, **FTP** e **editar aula** — este pede confirmação, encerra a aula (marcos e relógio são descartados) e volta pra Configurar. Metas, tempo e intervalo só mudam assim, recomeçando.
+Durante a aula, o topo só tem o que faz sentido mudar sem recomeçar: **painel**, **bike** (trocar de bike ou reconectar o Bluetooth, sem encerrar a aula), **relógio**, **FTP** e **editar aula**.
+
+**Editar aula** muda meta, tempo e intervalo **sem encerrar**: os marcos feitos e o relógio continuam e só os próximos são refeitos (o intervalo novo conta a partir do último feito). Encurtando a aula, saem os marcos feitos que terminavam depois do novo fim. É ali também que fica **Encerrar a aula**, que pede confirmação, descarta marcos e relógio e volta pra Configurar.
+
+Ao **bater a meta**, o app dá os parabéns (confetes e um cartão que some em 8 s ou tocando nele) e **continua contando**; a kcal fica com o troféu "meta batida". Cada meta é comemorada uma vez por aula, mesmo com refresh; subindo a meta, comemora de novo.
+
+Os botões principais (**Iniciar aula**, **Voltar ao painel** e os dos modais) ficam sempre à vista, sem rolar. Os ícones têm animações leves — o coração bate no ritmo do bpm —, desligadas pra quem pede menos movimento no sistema.
 
 Com a bike conectada e o relógio acertado, você não digita nada durante a aula. Se uma leitura de kcal vier zerada (glitch do Bluetooth), o app mantém o último valor válido em vez de mostrar zero.
 
@@ -125,7 +131,7 @@ src/
   ble/         Bluetooth: pacote Keiser (keiser.ts), escuta e reconexão (bluetooth.ts), batimentos do relógio (heart.ts), bike simulada
   state/       estado do app e ações (store.ts) e localStorage (storage.ts)
   app/         runtime: liga o estado ao Bluetooth, ao relógio de 1 s, ao wake lock e aos eventos da página
-  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, HeartDialog (relógio de batimentos), EndClassDialog, Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
+  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, HeartDialog (relógio de batimentos), EditClassDialog, EndClassDialog, Celebration (meta batida), Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
   global.css   cores, base da página, ícones e botões; o resto do estilo fica em components/*.module.css (CSS Modules)
 e2e/           testes de fluxo com um Bluetooth falso que manda pacotes Keiser de verdade e um relógio controlável
 scripts/       screenshots.mjs (prints do README)

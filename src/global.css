@@ -41,7 +41,8 @@ body{
   display:flex;align-items:center;justify-content:center;gap:8px;
 }
 .btn .mi{font-size:20px}
-.btn:active{transform:scale(.985)}
+.btn{transition:transform .12s}
+.btn:active{transform:scale(.97)}
 .btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
 .btn[disabled]{opacity:.45;cursor:default}
@@ -51,3 +52,29 @@ body{
 
 /* coluna das telas Configurar e Bike */
 .col{display:flex;flex-direction:column;gap:12px}
+/* o conteúdo rola e os botões principais ficam fixos embaixo */
+.view{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.view .scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+.view .scroll > *{flex:0 0 auto}
+.view .actions{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* ---- animações leves dos ícones (classes globais, usadas no Icon): só transform/opacity, que não pesam no celular ---- */
+.a-flicker,.a-spin,.a-beat,.a-pulse,.a-bob,.a-pop,.a-nudge{display:inline-block}
+.a-flicker{animation:a-flicker 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.a-spin{animation:a-spin 4s linear infinite}
+.a-beat{animation:a-beat 1s ease-in-out infinite}
+.a-pulse{animation:a-pulse 2.2s ease-in-out infinite}
+.a-bob{animation:a-bob 2.6s ease-in-out infinite}
+.a-nudge{animation:a-nudge 2.4s ease-in-out infinite}
+.a-pop{animation:a-pop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes a-flicker{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.1) rotate(-2deg)}60%{transform:scale(.98,1.03) rotate(2deg)}}
+@keyframes a-spin{to{transform:rotate(360deg)}}
+@keyframes a-beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.14)}}
+@keyframes a-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes a-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes a-nudge{0%,70%,100%{transform:translateX(0)}85%{transform:translateX(3px)}}
+@keyframes a-pop{from{transform:scale(.4)}}
+/* com um modal aberto, o que está atrás dele fica parado */
+body:has([aria-modal="true"]) :is(.mi,.a-beat):not([aria-modal="true"] *){animation-play-state:paused}
+/* quem pediu menos movimento no sistema não vê animação nenhuma */
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important} }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { replan, shouldCelebrate } from './session';
 import { autoAdvance, confirm, newSession, popConfirmed, syncClock, unconfirm, type Session } from './session';
 
 const plan = { startKcal: 0, goal: 700, total: 45, interval: 8 };
@@ -82,5 +83,69 @@ describe('syncClock', () => {
     const s = syncClock(newSession(plan, T0), 20, 36, plan, T0);
     expect(at(syncClock(s, 16, 36, plan, T0))).toBe('done,done,now,-,-,-');
     expect(at(syncClock(s, 15 + 59 / 60, 36, plan, T0))).toBe('done,now,-,-,-,-');
+  });
+});
+
+describe('replan (editar a aula sem encerrar)', () => {
+  const plan = { startKcal: 0, goal: 700, total: 45, interval: 8 };
+  const at = 1_000_000;
+  const started = (min: number, kcal: number) => syncClock(newSession(plan, at), min, kcal, plan, at);
+
+  it('meta nova: marcos feitos e relógio continuam, os próximos mudam', () => {
+    const s = started(10, 150);
+    const next = replan(s, 150, { ...plan, goal: 900 }, at);
+    expect(next.confirmedIdx).toBe(1);
+    expect(next.clock).toEqual(s.clock);
+    expect(next.intervals[0]).toEqual(s.intervals[0]);
+    expect(next.intervals.map((i) => i.end)).toEqual([8, 16, 24, 32, 40, 45]);
+    expect(next.intervals.at(-1)!.goal).toBeCloseTo(900);
+  });
+
+  it('desfazer depois de editar volta pro plano novo, não pro antigo', () => {
+    const next = replan(started(10, 150), 150, { ...plan, goal: 900 }, at);
+    const undone = unconfirm(next, 0);
+    expect(undone.confirmedIdx).toBe(0);
+    expect(undone.intervals.at(-1)!.goal).toBeCloseTo(900);
+  });
+
+  it('aula mais longa estica o fim; depois de acabar, volta a ter marco', () => {
+    const ended = started(46, 600);
+    expect(ended.confirmedIdx).toBe(6);
+    const next = replan(ended, 600, { ...plan, total: 60 }, at);
+    expect(next.confirmedIdx).toBe(6);
+    expect(next.intervals.slice(6).map((i) => [i.start, i.end])).toEqual([[45, 53], [53, 60]]);
+    expect(next.intervals[6].baseline).toBe(600);
+  });
+
+  it('aula encurtada: marcos feitos depois do novo fim saem e a aula termina', () => {
+    const next = replan(started(34, 500), 500, { ...plan, total: 30 }, at);
+    expect(next.intervals.map((i) => i.end)).toEqual([8, 16, 24, 30]);
+    expect(next.confirmedIdx).toBe(4);
+    expect(next.history).toHaveLength(4);
+  });
+
+  it('intervalo menor: os que já passaram são concluídos', () => {
+    const next = replan(started(13, 200), 200, { ...plan, interval: 2 }, at);
+    expect(next.intervals[next.confirmedIdx].end).toBe(14);
+    expect(next.history).toHaveLength(next.confirmedIdx);
+  });
+});
+
+describe('shouldCelebrate', () => {
+  const plan = { startKcal: 50, goal: 700, total: 45, interval: 8 };
+  const s = newSession(plan, 0);
+  it('só ao bater a meta', () => {
+    expect(shouldCelebrate(s, 699, plan)).toBe(false);
+    expect(shouldCelebrate(s, 700, plan)).toBe(true);
+  });
+  it('uma vez por meta; subindo a meta, comemora de novo', () => {
+    const done = { ...s, celebratedGoal: 700 };
+    expect(shouldCelebrate(done, 760, plan)).toBe(false);
+    expect(shouldCelebrate(done, 760, { ...plan, goal: 600 })).toBe(false);
+    expect(shouldCelebrate(done, 760, { ...plan, goal: 800 })).toBe(false);
+    expect(shouldCelebrate(done, 800, { ...plan, goal: 800 })).toBe(true);
+  });
+  it('a bike já passava da meta no começo: não comemora', () => {
+    expect(shouldCelebrate(s, 800, { ...plan, startKcal: 800 })).toBe(false);
   });
 });

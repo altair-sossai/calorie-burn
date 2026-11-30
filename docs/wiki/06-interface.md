@@ -33,7 +33,9 @@ App                       ← único inscrito no store; redesenha tudo a cada em
 ├── ClockSync             ← modal do relógio (montado só com store.clockModal), por cima de tudo
 ├── FtpDialog             ← modal de FTP (só com store.ftpModal)
 ├── HeartDialog           ← tela do relógio de batimentos (só com store.heartModal); HeartRow abre em SetupView e BikesView
-└── EndClassDialog        ← confirmação do "Editar aula" (só com store.endModal)
+├── EditClassDialog       ← "Editar aula": meta, tempo e intervalo (só com store.planModal)
+├── Celebration           ← parabéns ao bater a meta (só com store.celebration); não bloqueia os toques
+└── EndClassDialog        ← confirmação de "Encerrar a aula" (só com store.endModal)
     (todos usam o Modal de Modal.tsx; relógio e FTP também o HoldButton)
 ```
 
@@ -61,7 +63,7 @@ Antes da aula o topo tem só a chama e o título "Configurar" — não há pra o
 | `#navBikes` | aba Bike: trocar/reconectar a bike sem encerrar a aula |
 | `#navClock` | `store.openClock()` — abre o modal do relógio |
 | `#navFtp` | `store.openFtp()` — abre o modal de FTP (`FtpDialog`) |
-| `#navEdit` | `store.askEndClass()` — abre o modal "Editar aula" (`EndClassDialog`): **Continuar** (`cancelEndClass`) ou **Encerrar** (`endClass`, volta pra Configurar) |
+| `#navEdit` | `store.openPlan()` — abre o "Editar aula" (`EditClassDialog`). Nele, **Encerrar a aula** → `store.askEndClass()`, o `EndClassDialog`: **Continuar** (`cancelEndClass`) ou **Encerrar** (`endClass`, volta pra Configurar) |
 
 Os dois modais (relógio e FTP) usam o `Modal` de `Modal.tsx`: fundo escuro sobre o cartão, título com ícone, fecha tocando fora ou com Esc. No mesmo arquivo fica o `HoldButton`, o botão de ajuste que **repete segurando** (`pointerdown` dá o primeiro passo; depois de 400 ms, um passo a cada 80 ms até `pointerup`/`pointerleave`; pelo teclado, o `click` com `detail === 0` dá um passo).
 
@@ -114,6 +116,11 @@ src/components/FtpGauge.module.css    o estilo só dele
 - **Ganchos de teste:** como os nomes das classes mudam, os testes nunca usam classe — usam `id` (`#rpm`, `#intervals`), `data-testid` (`interval`, `interval-goal`, `bike-name`, `gauge-band`…) e atributos de estado (`data-state="done"`, `data-selected`, `data-on`, `data-visible`).
 - Fontes: **Oswald** (números e títulos), **Barlow** (texto), **Material Symbols** (ícones por ligadura: `<span class="mi">schedule</span>` vira o desenho do relógio — é o componente `Icon`).
 - O `.phone` do `App.module.css` é o "cartão" de no máximo 420 px, centralizado no computador; `#app` (global) ocupa a largura toda pra ele centralizar. **No celular (até 480 px de largura)** um `@media` tira a margem em volta, a borda e a sombra: o app ocupa a tela inteira e os paddings internos são enxutos (12 px nas laterais) pra sobrar espaço pra lista de marcos.
+
+## Rolagem e animações
+
+- Telas com botão principal usam `.view` (global): `.scroll` rola e `.actions` fica fixo embaixo. O `Modal` tem altura máxima, rola por dentro e os `.modalActions` grudam no fim.
+- As animações dos ícones são classes globais (`a-flicker`, `a-spin`, `a-beat`, `a-pulse`, `a-bob`, `a-nudge`, `a-pop`) passadas no `class` do `Icon`; só mexem em `transform`/`opacity`. `prefers-reduced-motion` desliga todas, e o que está atrás de um modal fica pausado.
 
 ## Exercícios
 

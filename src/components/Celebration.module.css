@@ -1,0 +1,27 @@
+/* por cima do cartão do app, abaixo dos modais (z-index 10); os toques passam pra tela de baixo */
+.layer{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:0 18px 106px}
+
+.confetti i{position:absolute;top:-16px;width:8px;height:14px;border-radius:2px;opacity:0;animation:fall linear 2 both}
+@keyframes fall{
+  0%{opacity:1;transform:translateY(0) rotate(0)}
+  85%{opacity:1}
+  100%{opacity:0;transform:translateY(920px) rotate(680deg)}
+}
+
+.card{
+  pointer-events:auto;cursor:pointer;width:100%;max-width:340px;display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px 14px;
+  background:linear-gradient(160deg,#3a2a05,var(--surface) 70%);border:1px solid var(--gold);box-shadow:var(--shadow);
+  animation:appear .5s cubic-bezier(.2,1.5,.4,1) both;
+}
+@keyframes appear{from{opacity:0;transform:translateY(30px) scale(.85)}}
+.trophy{flex:0 0 auto;font-size:54px;color:var(--gold);font-variation-settings:"FILL" 1;animation:cheer 1s ease-in-out .4s 5}
+@keyframes cheer{
+  0%,100%{transform:rotate(0) scale(1)}
+  25%{transform:rotate(-9deg) scale(1.08)}
+  75%{transform:rotate(9deg) scale(1.08)}
+}
+.title{font-family:"Oswald",sans-serif;font-weight:700;font-size:26px;line-height:1.1;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
+.text{font-size:14px;line-height:1.4;color:var(--muted);margin-top:2px}
+.text b{color:var(--text)}
+
+@media (prefers-reduced-motion:reduce){ .confetti{display:none} }

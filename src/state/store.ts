@@ -23,6 +23,8 @@ export const STALE_MS = 4000;
 export const HOLD_MS = 20000;
 /** A previsão de kcal no rodapé só é recalculada a cada tanto (mudando todo segundo ela distrai mais do que ajuda). */
 export const FORECAST_REFRESH_MS = 15000;
+/** Por quanto tempo os parabéns ficam na tela (a aula continua contando por baixo). */
+export const CELEBRATION_MS = 8000;
 /** Por quanto tempo depois do fim previsto a aula ainda é restaurada num refresh. */
 export const CLASS_GRACE_MIN = 60;
 
@@ -82,8 +84,12 @@ export class AppStore {
   heartNotice: Notice | null = null;
   /** modal de FTP aberto (o valor digitado fica no próprio modal até salvar) */
   ftpModal = false;
-  /** modal "Editar aula" aberto: pede confirmação antes de encerrar a aula */
+  /** modal "Editar aula" aberto: meta, tempo e intervalo, sem encerrar */
+  planModal = false;
+  /** confirmação de "Encerrar a aula" aberta */
   endModal = false;
+  /** parabéns na tela: a meta batida e quando */
+  celebration: { goal: number; at: number } | null = null;
 
   /** kcal veio do localStorage (refresh) — a próxima leitura real substitui sem o filtro de glitch */
   private kcalRestored = false;
@@ -153,7 +159,8 @@ export class AppStore {
   }
   /**
    * Previsão pro rodapé, recalculada no máximo a cada FORECAST_REFRESH_MS. Recalcula na hora quando muda algo que
-   * muda o sentido dela: relógio acertado/desfeito, fase (sem relógio → antes dos 5 min → valendo → fim) ou o plano.
+   * muda o sentido dela: relógio acertado/desfeito, fase (sem relógio → antes dos 5 min → valendo → fim), o plano ou
+   * a meta batida (senão ela diria "abaixo da meta" logo depois dos parabéns).
    * Depois do fim, acompanha a kcal ao vivo (é o total feito).
    */
   forecast(): ForecastView {
@@ -161,7 +168,7 @@ export class AppStore {
     const t = this.classMin();
     const phase = forecastPhase(t, this.cfg.total);
     const clock = this.session?.clock;
-    const key = [phase, clock?.at, clock?.min, this.cfg.startKcal, this.cfg.goal, this.cfg.total].join("|");
+    const key = [phase, clock?.at, clock?.min, this.cfg.startKcal, this.cfg.goal, this.cfg.total, this.live.kcal >= this.cfg.goal].join("|");
     const c = this.forecastCache;
     if (!c || c.key !== key || phase === "ended" || now - c.at >= FORECAST_REFRESH_MS) {
       this.forecastCache = { at: now, key, view: forecastView(t, this.live.kcal, this.cfg) };
@@ -350,9 +357,44 @@ export class AppStore {
     this.clockModal = null;
     this.syncClock(this.cfg.total - m.draft); // sempre muda o relógio: salva a aula e redesenha
   }
-  /** "Editar aula" no topo: só abre a confirmação (encerrar descarta marcos e relógio) */
+  /** "Editar aula" no topo */
+  openPlan(): void {
+    if (!this.session) return;
+    this.planModal = true;
+    this.emit();
+  }
+  closePlan(): void {
+    this.planModal = false;
+    this.emit();
+  }
+  /** Salvou "Editar aula": os marcos feitos e o relógio continuam; os próximos marcos são refeitos com o plano novo. */
+  updatePlan(p: { goal: number; total: number; interval: number }): void {
+    this.planModal = false;
+    const { goal, total, interval } = this.cfg;
+    const changed = p.goal !== goal || p.total !== total || p.interval !== interval;
+    if (changed) {
+      this.cfg = { ...this.cfg, ...p };
+      this.inputs = inputsFrom(this.cfg);
+      this.saveCfg();
+      if (this.session) {
+        this.session = session.replan(this.session, this.live.kcal, this.plan, this.now());
+        this.saveClass();
+      }
+    }
+    this.emit();
+  }
+  /** a meta da aula já foi batida (o painel mostra o troféu) */
+  goalReached(): boolean {
+    return !!this.session && this.cfg.goal > this.cfg.startKcal && this.live.kcal >= this.cfg.goal;
+  }
+  closeCelebration(): void {
+    this.celebration = null;
+    this.emit();
+  }
+  /** "Encerrar a aula": só abre a confirmação (encerrar descarta marcos e relógio) */
   askEndClass(): void {
     if (!this.session) return;
+    this.planModal = false;
     this.endModal = true;
     this.emit();
   }
@@ -360,10 +402,12 @@ export class AppStore {
     this.endModal = false;
     this.emit();
   }
-  /** Confirmou "Editar aula": encerra a aula (apaga o salvo) e volta pra tela Configurar. */
+  /** Confirmou "Encerrar": encerra a aula (apaga o salvo) e volta pra tela Configurar. */
   endClass(): void {
     this.session = null;
     this.endModal = false;
+    this.planModal = false;
+    this.celebration = null;
     this.clockModal = null;
     this.ftpModal = false;
     this.heartModal = false;
@@ -447,7 +491,13 @@ export class AppStore {
         this.saveClass();
       }
       if (this.live.kcal !== this.savedKcal) this.saveClass();
+      if (session.shouldCelebrate(this.session, this.live.kcal, this.plan)) {
+        this.session = { ...this.session, celebratedGoal: this.cfg.goal };
+        this.celebration = { goal: this.cfg.goal, at: this.now() };
+        this.saveClass();
+      }
     }
+    if (this.celebration && this.now() - this.celebration.at >= CELEBRATION_MS) this.celebration = null;
     this.emit();
   }
 }
