@@ -489,13 +489,15 @@ describe('batimentos em relação à FC máxima', () => {
     expect(store.heartAlert()).toBeNull();
     store.ingestHeart(171);
     expect(store.heartAlert()).toEqual({ bpm: 171, pct: 95, max: 180 });
+    expect(store.hrView()!.exact).toBe(95);
     store.ingestHeart(167); // 93%: segue
     expect(store.heartAlert()).not.toBeNull();
     store.dismissHeartAlert();
     expect(store.heartAlert()).toBeNull();
     expect(store.hrAlertActive()).toBe(true);
-    store.ingestHeart(165); // 92%
-    store.ingestHeart(164); // 91%: desliga
+    store.ingestHeart(166); // 92,2%
+    expect(store.hrAlertActive()).toBe(true);
+    store.ingestHeart(165); // 91,7%: desliga
     expect(store.hrAlertActive()).toBe(false);
     store.ingestHeart(172);
     expect(store.heartAlert()).not.toBeNull();

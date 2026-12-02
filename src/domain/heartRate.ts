@@ -43,9 +43,14 @@ export const HR_ALERT_ON = 95;
 /** ...e só some abaixo disso: sem piscar quando a FC fica oscilando em volta do limite. */
 export const HR_ALERT_OFF = 92;
 
-/** % da FC máxima (inteiro). */
+/** % exata da FC máxima (bpm × 100 / máx: na fronteira dá o número redondo, sem sobra de ponto flutuante). Faixa e aviso usam esta. */
+export function hrExact(bpm: number, max: number): number {
+  return (bpm * 100) / max;
+}
+
+/** % da FC máxima arredondada, só pra mostrar. */
 export function hrPercent(bpm: number, max: number): number {
-  return Math.round((bpm / max) * 100);
+  return Math.round(hrExact(bpm, max));
 }
 
 export function hrLevel(pct: number): HrLevel {
@@ -54,9 +59,14 @@ export function hrLevel(pct: number): HrLevel {
   return level;
 }
 
+/** Primeiro bpm inteiro que chega a `pct`% da máxima: o que a tela do perfil mostra é o que o painel aplica. */
+export function bpmAt(max: number, pct: number): number {
+  return Math.ceil((max * pct) / 100) || 0;
+}
+
 /** Bpm em que cada faixa começa, pra mostrar na tela do perfil. */
 export function hrBounds(max: number): { level: HrLevel; name: string; from: number }[] {
-  return HR_LEVELS.map((l) => ({ level: l.level, name: l.name, from: Math.round((max * l.from) / 100) }));
+  return HR_LEVELS.map((l) => ({ level: l.level, name: l.name, from: bpmAt(max, l.from) }));
 }
 
 /** Aviso ligado agora, dado se estava ligado antes (histerese entre HR_ALERT_OFF e HR_ALERT_ON). */

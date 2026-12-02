@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmi, estimateHrMax, hrAlert, hrBounds, hrLevel, hrMaxOf, hrPercent, hrTrend } from './heartRate';
+import { bmi, bpmAt, estimateHrMax, hrExact, hrAlert, hrBounds, hrLevel, hrMaxOf, hrPercent, hrTrend } from './heartRate';
 
 const profile = { sex: 'm' as const, age: 40, weight: 80, height: 178, hrMax: null };
 
@@ -24,7 +24,22 @@ describe('faixas e aviso', () => {
     expect([0, 69, 70, 79, 80, 89, 90, 120].map(hrLevel)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
     expect(hrPercent(171, 180)).toBe(95);
     expect(hrBounds(180).map((b) => b.from)).toEqual([0, 126, 144, 162]);
+    // na fronteira exata a conta não escorrega pra faixa de baixo
+    expect(hrLevel(hrExact(126, 180))).toBe(2);
+    expect(hrLevel(hrExact(125, 180))).toBe(1);
+    for (let max = 150; max <= 210; max++) for (const b of hrBounds(max)) expect(hrLevel(hrExact(b.from, max))).toBe(b.level);
   });
+  it('o perfil de exemplo: homem de 34 anos = máx 184; os limites em bpm são o primeiro inteiro de cada faixa', () => {
+    const max = estimateHrMax({ sex: 'm', age: 34 });
+    expect(max).toBe(184);
+    expect(hrBounds(max).map((b) => b.from)).toEqual([0, 129, 148, 166]);
+    expect(bpmAt(max, 95)).toBe(175);
+    expect(hrLevel(hrExact(128, max))).toBe(1); // 69,6%: ainda azul (a % arredondada daria 70)
+    expect(hrLevel(hrExact(129, max))).toBe(2);
+    expect(hrAlert(hrExact(174, max), false)).toBe(false);
+    expect(hrAlert(hrExact(175, max), false)).toBe(true);
+  });
+
   it('aviso liga em 95% e só desliga abaixo de 92%', () => {
     expect(hrAlert(94, false)).toBe(false);
     expect(hrAlert(95, false)).toBe(true);

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useRuntime } from '../app/context';
-import { bmi, hrBounds, hrMaxOf, HR_ALERT_ON, type Profile } from '../domain/heartRate';
+import { bmi, bpmAt, hrBounds, hrMaxOf, HR_ALERT_ON, type Profile } from '../domain/heartRate';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 import s from './ProfileDialog.module.css';
@@ -120,7 +120,7 @@ export function ProfileDialog() {
                 ))}
               </div>
               <p class={s.muted}>
-                Aviso de atenção a partir de <b>{Math.round((max * HR_ALERT_ON) / 100)} bpm</b> ({HR_ALERT_ON}%).
+                Aviso de atenção a partir de <b>{bpmAt(max, HR_ALERT_ON)} bpm</b> ({HR_ALERT_ON}%).
                 {!profile!.hrMax && <> Estimativa pela idade ({sex === 'f' ? 'Gulati: 206 − 0,88 × idade' : 'Tanaka: 208 − 0,7 × idade'}); pode variar 10 bpm ou mais de pessoa pra pessoa.</>}
                 {bmi(profile!) != null && <> IMC {decimal(bmi(profile!)!)}.</>}
               </p>

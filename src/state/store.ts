@@ -1,5 +1,5 @@
 import type { HeartPaired } from '../ble/heart';
-import { hrAlert, hrLevel, hrMaxOf, hrPercent, hrTrend, TREND_WINDOW_MS, type HrLevel, type HrTrend, type Profile } from '../domain/heartRate';
+import { hrAlert, hrExact, hrLevel, hrMaxOf, hrPercent, hrTrend, TREND_WINDOW_MS, type HrLevel, type HrTrend, type Profile } from '../domain/heartRate';
 import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID, simStep, type SimState } from '../ble/simulator';
 import { classMin } from '../domain/classTime';
@@ -294,12 +294,13 @@ export class AppStore {
     return this.profile ? hrMaxOf(this.profile) : null;
   }
   /** Batimentos com a leitura em relação à FC máxima e a tendência; null sem leitura. */
-  hrView(): { bpm: number; pct: number | null; level: HrLevel | null; trend: HrTrend | null } | null {
+  hrView(): { bpm: number; pct: number | null; exact: number | null; level: HrLevel | null; trend: HrTrend | null } | null {
     const bpm = this.bpm();
     if (bpm == null) return null;
     const max = this.hrMax();
-    const pct = max ? hrPercent(bpm, max) : null;
-    return { bpm, pct, level: pct == null ? null : hrLevel(pct), trend: hrTrend(this.heartSamples, this.now()) };
+    // a faixa usa a conta exata (não a % arredondada da tela): bate com os limites em bpm da tela do perfil
+    const exact = max ? hrExact(bpm, max) : null;
+    return { bpm, pct: max ? hrPercent(bpm, max) : null, exact, level: exact == null ? null : hrLevel(exact), trend: hrTrend(this.heartSamples, this.now()) };
   }
   /** Aviso de atenção na tela agora (ligado, com leitura e não escondido). */
   heartAlert(): { bpm: number; pct: number; max: number } | null {
@@ -318,7 +319,7 @@ export class AppStore {
   /** Liga com 95% e desliga abaixo de 92% (ou sem leitura); ao desligar, a próxima vez volta a aparecer. */
   private updateHrAlert(): void {
     const v = this.hrView();
-    const on = v?.pct != null && hrAlert(v.pct, this.hrAlertOn);
+    const on = v?.exact != null && hrAlert(v.exact, this.hrAlertOn);
     if (!on) this.hrAlertHidden = false;
     this.hrAlertOn = on;
   }
