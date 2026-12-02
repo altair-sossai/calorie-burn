@@ -1,4 +1,5 @@
 import type { HeartPaired } from '../ble/heart';
+import { hrAlert, hrLevel, hrMaxOf, hrPercent, hrTrend, TREND_WINDOW_MS, type HrLevel, type HrTrend, type Profile } from '../domain/heartRate';
 import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID, simStep, type SimState } from '../ble/simulator';
 import { classMin } from '../domain/classTime';
@@ -79,6 +80,14 @@ export class AppStore {
   heart: HeartPaired | null = null;
   /** última leitura do relógio */
   heartLive: { bpm: number; lastSeen: number } | null = null;
+  /** leituras recentes do relógio, pra tendência (subindo/descendo) */
+  private heartSamples: { at: number; bpm: number }[] = [];
+  /** aviso de atenção (FC perto da máxima) ligado, e se foi escondido com um toque */
+  private hrAlertOn = false;
+  private hrAlertHidden = false;
+  /** perfil (sexo, idade…): base da FC máxima */
+  profile: Profile | null = null;
+  profileModal = false;
   /** tela do relógio aberta (modal) e o aviso dentro dela */
   heartModal = false;
   heartNotice: Notice | null = null;
@@ -123,6 +132,7 @@ export class AppStore {
     this.inputs = inputsFrom(this.cfg);
     this.bikes = storage.loadBikes(this.deps.storage);
     this.heart = storage.loadHeart(this.deps.storage);
+    this.profile = storage.loadProfile(this.deps.storage);
     const c = storage.loadClass(this.deps.storage);
     if (c && this.now() - c.startedAt <= (this.cfg.total + CLASS_GRACE_MIN) * 60000) {
       const { kcal, ...s } = c;
@@ -273,8 +283,58 @@ export class AppStore {
   removeHeart(): void {
     this.heart = null;
     this.heartLive = null;
+    this.heartSamples = [];
+    this.updateHrAlert();
     this.heartNotice = null;
     storage.saveHeart(this.deps.storage, null);
+    this.emit();
+  }
+  /** FC máxima do perfil (null sem perfil: sem cores nem aviso) */
+  hrMax(): number | null {
+    return this.profile ? hrMaxOf(this.profile) : null;
+  }
+  /** Batimentos com a leitura em relação à FC máxima e a tendência; null sem leitura. */
+  hrView(): { bpm: number; pct: number | null; level: HrLevel | null; trend: HrTrend | null } | null {
+    const bpm = this.bpm();
+    if (bpm == null) return null;
+    const max = this.hrMax();
+    const pct = max ? hrPercent(bpm, max) : null;
+    return { bpm, pct, level: pct == null ? null : hrLevel(pct), trend: hrTrend(this.heartSamples, this.now()) };
+  }
+  /** Aviso de atenção na tela agora (ligado, com leitura e não escondido). */
+  heartAlert(): { bpm: number; pct: number; max: number } | null {
+    const v = this.hrView();
+    const max = this.hrMax();
+    return this.hrAlertOn && !this.hrAlertHidden && v?.pct != null && max ? { bpm: v.bpm, pct: v.pct, max } : null;
+  }
+  /** O aviso está ligado (mesmo escondido): o runtime vibra quando ele liga. */
+  hrAlertActive(): boolean {
+    return this.hrAlertOn;
+  }
+  dismissHeartAlert(): void {
+    this.hrAlertHidden = true;
+    this.emit();
+  }
+  /** Liga com 95% e desliga abaixo de 92% (ou sem leitura); ao desligar, a próxima vez volta a aparecer. */
+  private updateHrAlert(): void {
+    const v = this.hrView();
+    const on = v?.pct != null && hrAlert(v.pct, this.hrAlertOn);
+    if (!on) this.hrAlertHidden = false;
+    this.hrAlertOn = on;
+  }
+  openProfile(): void {
+    this.profileModal = true;
+    this.emit();
+  }
+  closeProfile(): void {
+    this.profileModal = false;
+    this.emit();
+  }
+  setProfile(p: Profile): void {
+    this.profile = p;
+    this.profileModal = false;
+    storage.saveProfile(this.deps.storage, p);
+    this.updateHrAlert();
     this.emit();
   }
   setHeartNotice(n: Notice | null): void {
@@ -282,7 +342,10 @@ export class AppStore {
     this.emit();
   }
   ingestHeart(bpm: number): void {
-    this.heartLive = { bpm, lastSeen: this.now() };
+    const now = this.now();
+    this.heartLive = { bpm, lastSeen: now };
+    this.heartSamples = [...this.heartSamples.filter((p) => now - p.at <= TREND_WINDOW_MS), { at: now, bpm }];
+    this.updateHrAlert();
     if (this.view !== 'live' || this.heartModal) this.emit(); // no painel quem redesenha é o relógio de 1 s
   }
   /** bpm pra mostrar: como no resto do painel, uma falha curta segura o último valor (HOLD_MS) */
@@ -498,6 +561,7 @@ export class AppStore {
       }
     }
     if (this.celebration && this.now() - this.celebration.at >= CELEBRATION_MS) this.celebration = null;
+    if (this.hrAlertOn && this.bpm() == null) this.updateHrAlert(); // o relógio parou de mandar: sem aviso
     this.emit();
   }
 }

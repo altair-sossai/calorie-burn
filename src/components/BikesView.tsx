@@ -3,6 +3,7 @@ import { SIM_ID } from '../ble/simulator';
 import { bikeName, isSim, type Notice as NoticeData } from '../state/store';
 import s from './BikesView.module.css';
 import { HeartRow } from './HeartDialog';
+import { ProfileRow } from './ProfileDialog';
 import { Icon } from './Icon';
 
 /** Aba Bike durante a aula: trocar de bike ou reconectar sem encerrar a aula. */
@@ -13,6 +14,7 @@ export function BikesView() {
       <div class="col scroll">
         <BikePicker />
         <HeartRow />
+        <ProfileRow />
       </div>
       <div class="actions">
         <button class="btn ghost" id="backLive" onClick={() => store.nav('live')}>

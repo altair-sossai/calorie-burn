@@ -84,13 +84,14 @@ As ações da aula passam por `updateSession(fn)`: aplica a função pura do dom
 
 ## Persistência (`src/state/storage.ts`)
 
-Quatro chaves no `localStorage` — as três primeiras são **as mesmas da versão antiga (arquivo único)**, então nada se perde na migração:
+Cinco chaves no `localStorage` — as três primeiras são **as mesmas da versão antiga (arquivo único)**, então nada se perde na migração:
 
 | Chave | Conteúdo |
 |---|---|
 | `ritmoQueimaCfg` | `{"goal":700,"total":45,"interval":8,"startKcal":0,"ftp":150,"chosen":7}` |
 | `ritmoQueimaBikes` | `[7,12]` — aceita também o formato antigo `[{"bikeId":7,"name":"…"}]` |
 | `ritmoQueimaAula` | `{startedAt, intervals, confirmedIdx, history, clock, kcal, celebratedGoal?}` |
+| `ritmoQueimaPerfil` | perfil: `{sex, age, weight, height, hrMax}` |
 | `ritmoQueimaRelogio` | relógio de batimentos pareado: `{id, name}` ou `null` |
 
 Regras:

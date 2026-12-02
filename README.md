@@ -82,6 +82,21 @@ Em **Configurar** (e na aba **Bike** durante a aula), a linha **Batimentos** abr
 
 Feito pra **Xiaomi Smart Band 10**, mas usa o serviço Bluetooth padrão de frequência cardíaca, então vale pra outros relógios e cintas. Antes de parear, ligue no relógio a transmissão de batimentos (Configurações → Compartilhar FC / *Share HR*) e, se ele não conectar, desconecte-o do app da bike. Diferente da bike, aqui há **conexão**, e o relógio pode aceitar só uma por vez. Depois de um refresh, se o navegador não lembrar do relógio, toque em **Reconectar**.
 
+### Perfil e FC máxima
+
+Em **Configurar** (ou na aba **Bike**), a linha do **perfil** abre a tela pra informar sexo, idade, peso e altura. Com sexo e idade o app estima a **FC máxima**: Tanaka (208 − 0,7 × idade) pra homens, Gulati (206 − 0,88 × idade) pra mulheres. Peso e altura ficam guardados (o app mostra o IMC), mas não entram na conta: essas fórmulas não dependem deles. Se você sabe a sua FC máxima de verdade (teste de esforço, orientação médica), informe em **FC máx. medida**: ela vale no lugar da estimativa.
+
+Com perfil e relógio, os batimentos no painel mudam de cor pela % da FC máxima, com a % embaixo:
+
+| Cor | % da FC máxima |
+|---|---|
+| azul | até 69% |
+| amarelo | 70–79% |
+| laranja | 80–89% |
+| vermelho | 90% ou mais |
+
+A partir de **95%** aparece um aviso de **atenção** (o número pisca e, onde o celular deixa, vibra). Ele some abaixo de 92%, e tocar nele esconde até a próxima vez. Ao lado do número, uma setinha mostra a tendência dos últimos 20 s: **↑** subindo, **↓** descendo, **=** estável (variação menor que 6 bpm por minuto). É uma referência pra treino, não um exame: a estimativa pode errar 10 bpm ou mais de pessoa pra pessoa.
+
 ## Leitura da bike (Bluetooth)
 
 A Keiser M Series **transmite** os dados por BLE (broadcast), sem pareamento. O app usa **Web Bluetooth** (`navigator.bluetooth`) para escutar os anúncios (`companyIdentifier 0x0102`) e decodifica o pacote de 17 bytes (rpm, FC, watts, kcal, tempo, distância, marcha).
@@ -131,13 +146,13 @@ src/
   ble/         Bluetooth: pacote Keiser (keiser.ts), escuta e reconexão (bluetooth.ts), batimentos do relógio (heart.ts), bike simulada
   state/       estado do app e ações (store.ts) e localStorage (storage.ts)
   app/         runtime: liga o estado ao Bluetooth, ao relógio de 1 s, ao wake lock e aos eventos da página
-  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, HeartDialog (relógio de batimentos), EditClassDialog, EndClassDialog, Celebration (meta batida), Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
+  components/  telas (Preact): Header, SetupView, BikesView (e BikePicker), ClockSync (relógio da aula), FtpDialog, HeartDialog (relógio de batimentos), ProfileDialog (perfil), HeartAlert (FC perto da máxima), EditClassDialog, EndClassDialog, Celebration (meta batida), Modal, LiveView, BikePanel, FtpGauge, IntervalList, Forecast
   global.css   cores, base da página, ícones e botões; o resto do estilo fica em components/*.module.css (CSS Modules)
 e2e/           testes de fluxo com um Bluetooth falso que manda pacotes Keiser de verdade e um relógio controlável
 scripts/       screenshots.mjs (prints do README)
 ```
 
-A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`; o relógio fica em `ritmoQueimaRelogio`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
+A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`; o relógio fica em `ritmoQueimaRelogio` e o perfil em `ritmoQueimaPerfil`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
 
 ### Testes
 

@@ -126,3 +126,104 @@ test.describe('batimentos sem Web Bluetooth', () => {
     await expect(app.$('heartNotice')).toContainText('Bluefy');
   });
 });
+
+test.describe('perfil e FC máxima', () => {
+  /** perfil pela linha da tela Configurar: homem de 40 anos = FC máx. 180 */
+  async function fillProfile(app: import('./fixtures').AppDriver) {
+    await app.$('profileRow').click();
+    await app.$('profile-sex-m').click();
+    await app.$('profile-age').fill('40');
+    await app.$('profile-weight').fill('80');
+    await app.$('profile-height').fill('178');
+    await expect(app.$('profileMax')).toHaveText('180');
+    await app.$('profileSave').click();
+    await expect(app.$('profileModal')).toHaveCount(0);
+  }
+
+  test('a tela calcula a FC máxima e mostra as faixas', async ({ app }) => {
+    await app.open();
+    await expect(app.$('profileRow')).toContainText('Preencher perfil');
+    await app.$('profileRow').click();
+    await expect(app.$('profileSave')).toBeDisabled();
+    await app.$('profile-age').fill('40');
+    await expect(app.$('profileMax')).toHaveText('180'); // Tanaka
+    await expect(app.$('profileLevels')).toContainText('até 125');
+    await expect(app.$('profileLevels')).toContainText('162+');
+    await expect(app.$('profileResult')).toContainText('171 bpm');
+    await app.$('profile-sex-f').click();
+    await expect(app.$('profileMax')).toHaveText('171'); // Gulati
+    await app.$('profile-hrMax').fill('190'); // medida vale mais que a estimativa
+    await expect(app.$('profileMax')).toHaveText('190');
+    await app.$('profile-age').fill('5'); // fora do limite
+    await expect(app.$('profileSave')).toBeDisabled();
+    await app.$('profile-age').fill('40');
+    await app.$('profileSave').click();
+    await expect(app.$('profileRow')).toContainText('Mulher, 40 anos');
+    await expect(app.$('profileRowMax')).toHaveText('máx 190');
+    await app.reload();
+    await expect(app.$('profileRowMax')).toHaveText('máx 190');
+  });
+
+  test('a cor e a setinha mudam com os batimentos; perto da máxima, aviso', async ({ app }) => {
+    await app.open();
+    await fillProfile(app);
+    await app.pairWatch();
+    await app.startWithSim();
+    await app.heart(118);
+    await expect(app.$('heartBox')).toHaveAttribute('data-hr', '1');
+    await expect(app.$('bpmUnit')).toHaveText('66% máx');
+    await expect(app.$('bpm')).toHaveCSS('color', 'rgb(56, 189, 248)'); // azul
+    // subindo: uma leitura por segundo
+    for (let i = 1; i <= 10; i++) {
+      await app.advance(1000);
+      await app.heart(118 + i * 4);
+    }
+    await expect(app.$('hrTrend')).toHaveAttribute('data-trend', 'up');
+    await expect(app.$('heartBox')).toHaveAttribute('data-hr', '3'); // 158 = 88%: laranja
+    await app.advance(1000);
+    await app.heart(172);
+    await expect(app.$('hrAlert')).toContainText('Atenção: 172 bpm');
+    await expect(app.$('hrAlert')).toContainText('96%');
+    await expect(app.$('heartBox')).toHaveAttribute('data-hr', '4');
+    await app.$('navFtp').click(); // não bloqueia o resto
+    await app.$('ftpCancel').click();
+    // descansando
+    for (let i = 1; i <= 10; i++) {
+      await app.advance(1000);
+      await app.heart(172 - i * 4);
+    }
+    await expect(app.$('hrAlert')).toHaveCount(0);
+    await expect(app.$('hrTrend')).toHaveAttribute('data-trend', 'down');
+    for (let i = 1; i <= 21; i++) {
+      await app.advance(1000);
+      await app.heart(132 + (i % 2));
+    }
+    await expect(app.$('hrTrend')).toHaveAttribute('data-trend', 'flat');
+  });
+
+  test('tocar no aviso esconde até a próxima vez', async ({ app }) => {
+    await app.open();
+    await fillProfile(app);
+    await app.pairWatch();
+    await app.startWithSim();
+    await app.heart(175);
+    await app.$('hrAlert').click();
+    await expect(app.$('hrAlert')).toHaveCount(0);
+    await app.heart(176);
+    await app.tick();
+    await expect(app.$('hrAlert')).toHaveCount(0);
+    await app.heart(160); // 89%: desligou
+    await app.heart(175);
+    await expect(app.$('hrAlert')).toBeVisible();
+  });
+
+  test('sem perfil, a tela do relógio convida a preencher', async ({ app }) => {
+    await app.open();
+    await app.pairWatch();
+    await app.$('heartRow').click();
+    await app.heart(130);
+    await expect(app.$('heartProfile')).toContainText('Preencha o perfil');
+    await app.$('heartProfile').click();
+    await expect(app.$('profileModal')).toBeVisible();
+  });
+});

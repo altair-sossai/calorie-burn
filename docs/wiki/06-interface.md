@@ -32,6 +32,8 @@ App                       ← único inscrito no store; redesenha tudo a cada em
 │       └── Forecast
 ├── ClockSync             ← modal do relógio (montado só com store.clockModal), por cima de tudo
 ├── FtpDialog             ← modal de FTP (só com store.ftpModal)
+├── ProfileDialog         ← perfil: sexo, idade, peso, altura → FC máxima (só com store.profileModal); ProfileRow abre em SetupView e BikesView
+├── HeartAlert            ← aviso de FC perto da máxima (só com store.heartAlert()); não bloqueia os toques
 ├── HeartDialog           ← tela do relógio de batimentos (só com store.heartModal); HeartRow abre em SetupView e BikesView
 ├── EditClassDialog       ← "Editar aula": meta, tempo e intervalo (só com store.planModal)
 ├── Celebration           ← parabéns ao bater a meta (só com store.celebration); não bloqueia os toques

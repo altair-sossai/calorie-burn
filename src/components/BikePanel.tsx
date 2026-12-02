@@ -4,6 +4,7 @@ import { ftpPercent, ftpZone } from '../domain/zones';
 import { bikeName, isSim } from '../state/store';
 import s from './BikePanel.module.css';
 import { FtpGauge } from './FtpGauge';
+import { TrendArrow } from './HeartDialog';
 import { Icon } from './Icon';
 
 /** O coração bate no ritmo do bpm, de 5 em 5 (mudar a duração a cada leitura faria a animação pular). */
@@ -19,7 +20,9 @@ export function BikePanel() {
   const pct = live ? ftpPercent(store.live.watts, ftp) : null;
   const zone = pct == null ? null : ftpZone(pct);
   const t = store.classMin();
-  const bpm = store.bpm();
+  const hr = store.hrView();
+  const bpm = hr?.bpm ?? null;
+  const alert = !!store.heartAlert();
 
   return (
     <div class={s.panel} id="bikepanel" data-zone={zone ?? undefined}>
@@ -42,9 +45,9 @@ export function BikePanel() {
         <div class={s.side}>
           {/* só com um relógio pareado; tocar abre a tela dele (reconectar, remover) */}
           {store.heart && (
-            <button class={bpm == null ? `${s.heart} ${s.off}` : s.heart} id="heartBox" aria-label={`Batimentos: ${bpm ?? 'sem leitura'}. Abrir a tela do relógio`} onClick={() => store.openHeart()}>
-              <span class={s.value}><span class={bpm == null ? undefined : 'a-beat'} style={beat(bpm)}><Icon name="favorite" class={s.icon} /></span><span id="bpm">{bpm ?? '–'}</span></span>
-              <span class={s.unit}>bpm</span>
+            <button class={`${s.heart}${bpm == null ? ` ${s.off}` : ''}${store.hrAlertActive() ? ` ${s.alert}` : ''}`} id="heartBox" data-hr={hr?.level ?? undefined} data-alert={alert ? 'true' : undefined} aria-label={`Batimentos: ${bpm ?? 'sem leitura'}. Abrir a tela do relógio`} onClick={() => store.openHeart()}>
+              <span class={s.value}><span class={bpm == null ? undefined : 'a-beat'} style={beat(bpm)}><Icon name="favorite" class={s.icon} /></span><span id="bpm" class={s.bpm}>{bpm ?? '–'}</span><TrendArrow trend={hr?.trend ?? null} class={s.trend} /></span>
+              <span class={s.unit} id="bpmUnit">{hr?.pct != null ? `${hr.pct}% máx` : 'bpm'}</span>
             </button>
           )}
           <div class={s.rpm} data-testid="rpm-box">

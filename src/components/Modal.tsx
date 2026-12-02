@@ -8,7 +8,7 @@ type ModalProps = { id: string; title: string; icon: string; onClose: () => void
   'id' | 'title' | 'icon'
 >;
 
-/** Janela por cima do cartão do app (relógio da aula, FTP, editar aula). Fecha tocando fora ou com Esc. */
+/** Janela por cima do cartão do app (relógio da aula, FTP, editar aula, relógio de batimentos, perfil). Fecha tocando fora ou com Esc. */
 export function Modal({ id, title, icon, onClose, children, ...rest }: ModalProps) {
   // o app redesenha a cada segundo: o Esc usa sempre o onClose mais recente, sem reinscrever o listener
   const close = useRef(onClose);

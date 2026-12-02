@@ -24,13 +24,14 @@ export function Celebration() {
       <div class={s.confetti} aria-hidden="true">
         {CONFETTI.map((style, i) => <i key={i} style={style} />)}
       </div>
-      <div class={s.card} id="celebrationCard" onClick={() => store.closeCelebration()}>
+      {/* com o aviso de FC alta na tela, ele tem a vez */}
+      {!store.heartAlert() && <div class={s.card} id="celebrationCard" onClick={() => store.closeCelebration()}>
         <Icon name="emoji_events" class={s.trophy} />
         <div>
           <div class={s.title}>Parabéns!</div>
           <div class={s.text}>Você bateu a meta de <b>{Math.round(c.goal)} kcal</b>. A contagem continua!</div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -3,6 +3,20 @@ import { NO_BLE } from './BikesView';
 import s from './HeartDialog.module.css';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
+import { hrMaxOf, type HrTrend } from '../domain/heartRate';
+
+/** subindo em laranja, descendo em verde (recuperando), estável em cinza */
+const TREND: Record<HrTrend, { icon: string; label: string; color: string }> = {
+  up: { icon: 'arrow_upward', label: 'subindo', color: 'var(--hr3)' },
+  down: { icon: 'arrow_downward', label: 'descendo', color: 'var(--good)' },
+  flat: { icon: 'drag_handle', label: 'estável', color: 'var(--muted)' },
+};
+
+/** Setinha da tendência dos batimentos: ↑ subindo, ↓ descendo, = estável (sem seta até ter leituras suficientes). */
+export function TrendArrow({ trend, class: cls }: { trend: HrTrend | null; class?: string }) {
+  if (!trend) return null;
+  return <span class={`mi ${cls ?? ''}`} data-trend={trend} id="hrTrend" role="img" aria-label={TREND[trend].label} title={TREND[trend].label} style={{ color: TREND[trend].color }}>{TREND[trend].icon}</span>;
+}
 
 /** Situação do relógio numa palavra: bpm chegando, conectando, conectado sem leitura ou desconectado. */
 function useHeartStatus(): { on: boolean; text: string } {
@@ -33,7 +47,8 @@ export function HeartDialog() {
   const st = useHeartStatus();
   const busy = heart.status === 'connecting';
   const close = () => store.closeHeart();
-  const bpm = store.bpm();
+  const hr = store.hrView();
+  const bpm = hr?.bpm ?? null;
   const notice = store.heartNotice;
 
   return (
@@ -44,9 +59,12 @@ export function HeartDialog() {
             <span class={s.name} id="heartName">{store.heart.name}</span>
             <span class={st.on ? `${s.pill} ${s.on}` : s.pill} id="heartStatus">{st.text}</span>
           </div>
-          <div class={bpm == null ? `${s.bpm} ${s.off}` : s.bpm}>
-            <Icon name="favorite" class={bpm == null ? s.heart : `${s.heart} a-beat`} /><span id="heartBpm">{bpm ?? '–'}</span><small>bpm</small>
+          <div class={bpm == null ? `${s.bpm} ${s.off}` : s.bpm} data-hr={hr?.level ?? undefined}>
+            <Icon name="favorite" class={bpm == null ? s.heart : `${s.heart} a-beat`} /><span id="heartBpm">{bpm ?? '–'}</span><TrendArrow trend={hr?.trend ?? null} class={s.trend} /><small>bpm</small>
           </div>
+          <button type="button" class={s.max} id="heartProfile" onClick={() => store.openProfile()}>
+            {store.profile ? <>FC máx. <b>{hrMaxOf(store.profile)}</b>{hr?.pct != null && <> · agora <b>{hr.pct}%</b></>} · ajustar perfil</> : <>Preencha o perfil pra colorir pela FC máxima</>}
+          </button>
         </div>
       )}
 

@@ -40,8 +40,16 @@
 .headline.wide .side{flex-direction:column;align-items:stretch;justify-content:flex-end}
 .heart{display:block;background:none;border:0;border-radius:10px;padding:0;margin:0;font:inherit;color:inherit;text-align:center;cursor:pointer}
 .heart .unit{display:block;font-size:12px;margin-top:1px}
-.heart .value{font-size:36px}
-.heart .icon{font-size:26px;color:#ff5c8a}
+.heart .value{font-size:34px;gap:2px}
+.heart .icon{font-size:22px;color:#ff5c8a}
+/* a cor do número mostra o quanto a FC está perto da máxima (do perfil): azul, amarelo, laranja, vermelho */
+.heart[data-hr="1"]{--hc:var(--hr1)} .heart[data-hr="2"]{--hc:var(--hr2)} .heart[data-hr="3"]{--hc:var(--hr3)} .heart[data-hr="4"]{--hc:var(--hr4)}
+.bpm{color:var(--hc, var(--text));transition:color .6s}
+.heart[data-hr] .unit{color:var(--hc)}
+.trend{font-size:18px;width:18px;font-weight:700}
+/* perto da máxima: o número pisca */
+.heart.alert .bpm{animation:blink .8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
 .heart.off .icon{color:var(--muted)}
 .heart:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 

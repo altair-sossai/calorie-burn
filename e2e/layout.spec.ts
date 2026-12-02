@@ -43,9 +43,14 @@ for (const width of [320, 360, 375, 390, 420]) {
     // a linha de cima do painel (bike, tempo, zona) cabe no cartão
     expect(await inside('[data-testid="panel-status"]', '#bikepanel')).toBe(true);
     expect(await inside('#classTime', '#bikepanel')).toBe(true);
-    // os batimentos (3 dígitos) ficam em cima do giro, dentro do painel e sem encostar no velocímetro
+    // os batimentos (3 dígitos, com a setinha) ficam em cima do giro, dentro do painel e sem encostar no velocímetro
+    for (let i = 0; i < 8; i++) {
+      await app.advance(1500);
+      await app.heart(160 + i * 4);
+    }
     await app.heart(188);
     await expect(app.$('bpm')).toHaveText('188');
+    await expect(app.$('hrTrend')).toBeVisible();
     const [heart, rpmBox, g] = await Promise.all([app.$('heartBox').boundingBox(), page.getByTestId('rpm-box').boundingBox(), page.getByTestId('gauge').boundingBox()]);
     expect(heart!.y + heart!.height).toBeLessThanOrEqual(rpmBox!.y + 0.5);
     expect(g!.x + g!.width).toBeLessThanOrEqual(heart!.x + 1);
@@ -73,6 +78,9 @@ for (const [width, height] of [[320, 568], [390, 664]]) {
     await app.$('heartRow').click();
     await expect(app.$('heartPair')).toBeInViewport({ ratio: 1 });
     await app.$('heartClose').click();
+    await app.$('profileRow').click();
+    await expect(app.$('profileSave')).toBeInViewport({ ratio: 1 });
+    await app.$('profileCancel').click();
     await app.startWithSim();
     await app.$('navBikes').click();
     await expect(app.$('backLive')).toBeInViewport({ ratio: 1 });

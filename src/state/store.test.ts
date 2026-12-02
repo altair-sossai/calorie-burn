@@ -458,3 +458,76 @@ describe('editar a aula e bater a meta', () => {
     expect(again.celebration).toMatchObject({ goal: 800 });
   });
 });
+
+describe('batimentos em relação à FC máxima', () => {
+  const PROFILE = { sex: 'm' as const, age: 40, weight: 80, height: 178, hrMax: null }; // máx 180
+  const paired = (profile = true) => {
+    const m = make(profile ? { [KEYS.profile]: PROFILE } : {});
+    m.store.setHeart({ id: 'a', name: 'Band' });
+    return m;
+  };
+
+  it('sem perfil: só o bpm, sem cor nem aviso', () => {
+    const { store } = paired(false);
+    store.ingestHeart(178);
+    expect(store.hrView()).toMatchObject({ bpm: 178, pct: null, level: null });
+    expect(store.heartAlert()).toBeNull();
+  });
+
+  it('cor pela % da máxima', () => {
+    const { store } = paired();
+    expect(store.hrMax()).toBe(180);
+    for (const [bpm, level] of [[120, 1], [130, 2], [150, 3], [165, 4]] as const) {
+      store.ingestHeart(bpm);
+      expect(store.hrView()).toMatchObject({ bpm, level });
+    }
+  });
+
+  it('aviso em 95%, some abaixo de 92%; escondido volta na próxima vez', () => {
+    const { store } = paired();
+    store.ingestHeart(170);
+    expect(store.heartAlert()).toBeNull();
+    store.ingestHeart(171);
+    expect(store.heartAlert()).toEqual({ bpm: 171, pct: 95, max: 180 });
+    store.ingestHeart(167); // 93%: segue
+    expect(store.heartAlert()).not.toBeNull();
+    store.dismissHeartAlert();
+    expect(store.heartAlert()).toBeNull();
+    expect(store.hrAlertActive()).toBe(true);
+    store.ingestHeart(165); // 92%
+    store.ingestHeart(164); // 91%: desliga
+    expect(store.hrAlertActive()).toBe(false);
+    store.ingestHeart(172);
+    expect(store.heartAlert()).not.toBeNull();
+  });
+
+  it('o aviso some sem leitura e com o relógio removido', () => {
+    const { store, clock } = paired();
+    store.ingestHeart(175);
+    clock.advance(HOLD_MS);
+    store.tick();
+    expect(store.hrAlertActive()).toBe(false);
+    store.ingestHeart(175);
+    store.removeHeart();
+    expect(store.hrAlertActive()).toBe(false);
+  });
+
+  it('tendência pelas leituras dos últimos segundos', () => {
+    const { store, clock } = paired();
+    for (let i = 0; i < 10; i++) {
+      store.ingestHeart(150 - i * 2);
+      clock.advance(1000);
+    }
+    expect(store.hrView()!.trend).toBe('down');
+  });
+
+  it('salvar o perfil guarda e recalcula na hora', () => {
+    const { store, saved } = paired(false);
+    store.ingestHeart(171);
+    store.openProfile();
+    store.setProfile(PROFILE);
+    expect(store.profileModal).toBe(false);
+    expect(saved(KEYS.profile)).toEqual(PROFILE);
+    expect(store.heartAlert()).not.toBeNull();
+  });
+});

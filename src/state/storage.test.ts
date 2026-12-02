@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStorage } from '../testing/helpers';
-import { KEYS, loadBikes, loadClass, loadConfig, loadHeart, saveClass, saveConfig, saveHeart } from './storage';
+import { KEYS, loadBikes, loadClass, loadConfig, loadHeart, loadProfile, saveClass, saveConfig, saveHeart, saveProfile } from './storage';
 
 describe('relógio', () => {
   it('ida e volta, e remover', () => {
@@ -63,5 +63,20 @@ describe('aula', () => {
     expect(loadClass(memoryStorage({ [KEYS.cls]: { intervals: [iv] } }))).toBeNull();
     expect(loadClass(memoryStorage({ [KEYS.cls]: { startedAt: 1, intervals: [{ end: 'x' }] } }))).toBeNull();
     expect(loadClass(memoryStorage({ [KEYS.cls]: { ...cls, confirmedIdx: 9 } }))!.confirmedIdx).toBe(1);
+  });
+});
+
+describe('perfil', () => {
+  it('ida e volta', () => {
+    const kv = memoryStorage();
+    expect(loadProfile(kv)).toBeNull();
+    const p = { sex: 'f' as const, age: 35, weight: 62, height: 165, hrMax: null };
+    saveProfile(kv, p);
+    expect(loadProfile(kv)).toEqual(p);
+  });
+  it('sem sexo ou idade não vale; o resto vira null', () => {
+    expect(loadProfile(memoryStorage({ [KEYS.profile]: { sex: 'x', age: 30 } }))).toBeNull();
+    expect(loadProfile(memoryStorage({ [KEYS.profile]: { sex: 'm' } }))).toBeNull();
+    expect(loadProfile(memoryStorage({ [KEYS.profile]: { sex: 'm', age: 30, weight: 'a', hrMax: 0 } }))).toEqual({ sex: 'm', age: 30, weight: null, height: null, hrMax: null });
   });
 });

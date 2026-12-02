@@ -9,8 +9,10 @@ import { EditClassDialog } from './EditClassDialog';
 import { EndClassDialog } from './EndClassDialog';
 import { FtpDialog } from './FtpDialog';
 import { Header } from './Header';
+import { HeartAlert } from './HeartAlert';
 import { HeartDialog } from './HeartDialog';
 import { LiveView } from './LiveView';
+import { ProfileDialog } from './ProfileDialog';
 import { SetupView } from './SetupView';
 
 export function App({ runtime }: { runtime: Runtime }) {
@@ -29,9 +31,11 @@ export function App({ runtime }: { runtime: Runtime }) {
         </div>
         <footer class={s.version}>Versão {__APP_VERSION__}</footer>
         <Celebration />
+        <HeartAlert />
         {runtime.store.clockModal && <ClockSync />}
         {runtime.store.ftpModal && <FtpDialog />}
         {runtime.store.heartModal && <HeartDialog />}
+        {runtime.store.profileModal && <ProfileDialog />}
         {runtime.store.planModal && <EditClassDialog />}
         {runtime.store.endModal && <EndClassDialog />}
       </div>

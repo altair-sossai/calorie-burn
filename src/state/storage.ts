@@ -1,9 +1,10 @@
 import type { HeartPaired } from '../ble/heart';
+import type { Profile } from '../domain/heartRate';
 import type { Session } from '../domain/session';
 import type { Clock, Interval } from '../domain/types';
 
 /** Chaves do localStorage — as mesmas da versão de arquivo único, então os dados salvos continuam valendo. */
-export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula', heart: 'ritmoQueimaRelogio' } as const;
+export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula', heart: 'ritmoQueimaRelogio', profile: 'ritmoQueimaPerfil' } as const;
 
 export type KV = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -65,6 +66,17 @@ export function loadHeart(kv: KV): HeartPaired | null {
 }
 export function saveHeart(kv: KV, h: HeartPaired | null): void {
   write(kv, KEYS.heart, h);
+}
+
+/** Perfil (sexo, idade, peso, altura, FC máxima medida). Sem sexo ou idade válidos, não há perfil. */
+export function loadProfile(kv: KV): Profile | null {
+  const p = read(kv, KEYS.profile) as Record<string, unknown> | null;
+  if (!p || (p.sex !== 'm' && p.sex !== 'f') || !num(p.age)) return null;
+  const opt = (v: unknown) => (num(v) && (v as number) > 0 ? (v as number) : null);
+  return { sex: p.sex, age: p.age as number, weight: opt(p.weight), height: opt(p.height), hrMax: opt(p.hrMax) };
+}
+export function saveProfile(kv: KV, p: Profile): void {
+  write(kv, KEYS.profile, p);
 }
 
 const isInterval = (v: unknown): v is Interval => {

@@ -103,6 +103,13 @@ O relógio (Xiaomi Smart Band 10 ou qualquer outro com o serviço padrão) **nã
 
 No estado: `store.heart` (pareado), `store.heartLive` (última leitura) e `store.bpm()`, que segura o valor por `HOLD_MS` (20 s). A escuta das bikes ignora o relógio (`isBike` em `bluetooth.ts`).
 
+### Perfil, cores e tendência (`domain/heartRate.ts`)
+
+- `estimateHrMax`: Tanaka (homens) ou Gulati (mulheres); `hrMaxOf` usa a FC máxima medida, se houver.
+- `hrLevel(%)`: 1 azul < 70%, 2 amarelo < 80%, 3 laranja < 90%, 4 vermelho. `hrAlert(%, ligado)`: liga em 95%, desliga abaixo de 92% (histerese).
+- `hrTrend(leituras, agora)`: inclinação por mínimos quadrados das leituras dos últimos 20 s; ±6 bpm/min separa subindo/descendo de estável. Precisa de 5 leituras cobrindo 8 s.
+- No store: `profile` (`ritmoQueimaPerfil`), `hrView()` (bpm, %, faixa, tendência) e `heartAlert()`. O runtime vibra (`navigator.vibrate`) quando o aviso liga.
+
 ## Bike simulada (`ble/simulator.ts`)
 
 `SIM_ID = -1`. A cada tick, `simStep` gera uma leitura: giro oscilando 64–84 rpm (`74 + sin(now/3000)×10`), watts = `rpm × 2,3 + marcha × 4`, kcal subindo devagar. Passa pelo mesmo `ingest` das bikes reais — por isso serve pra testar o app inteiro sem Bluetooth.

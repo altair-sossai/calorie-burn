@@ -10,6 +10,8 @@
   --amber:#f59e0b; --amber-dim:#2a1e07; --gold:#fbbf24;
   --shadow:0 10px 30px rgba(0,0,0,.55);
   /* zonas de %FTP: 1 cinza, 2 azul, 3 verde, 4 amarelo, 5 vermelho */
+  /* batimentos em % da FC máxima: azul tranquilo, amarelo, laranja, vermelho */
+  --hr1:#38bdf8; --hr2:#facc15; --hr3:#fb923c; --hr4:#ef4444;
   --z1:#a1a1aa; --z2:#6d8bff; --z3:#22c55e; --z4:#eae20c; --z5:#ef4444;
 }
 *{box-sizing:border-box}

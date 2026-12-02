@@ -1,0 +1,41 @@
+/* linha do perfil (Configurar e aba Bike), no mesmo jeito da linha do relógio */
+.row{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.row > :global(.mi){font-size:22px;color:var(--muted);flex:0 0 auto}
+.row:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.summary{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.name{font-family:"Oswald",sans-serif;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summary small{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pill{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:4px 9px;border-radius:999px;background:var(--surface);color:#ff5c8a;border:1px solid var(--line);flex:0 0 auto;white-space:nowrap}
+
+.form{display:flex;flex-direction:column;gap:10px}
+
+/* Homem | Mulher */
+.sex{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.sex button{border:0;border-radius:9px;padding:9px;background:none;color:var(--muted);font-family:"Oswald",sans-serif;font-weight:600;font-size:15px;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.sex button.on{background:linear-gradient(135deg,var(--red-hi),var(--red));color:#fff}
+.sex button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field > span:first-child{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.input{display:flex;align-items:baseline;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:0 10px}
+.input:focus-within{border-color:var(--red)}
+.bad .input{border-color:var(--bad)}
+.input input{flex:1;min-width:0;background:none;border:0;color:var(--text);font-family:"Oswald",sans-serif;font-size:22px;font-weight:600;padding:8px 0;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.input input::placeholder{font-family:"Barlow",sans-serif;font-size:13px;font-weight:500;color:var(--muted)}
+.input input:focus{outline:none}
+.input input::-webkit-outer-spin-button,.input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.input small{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}
+
+/* FC máxima e as faixas de cor */
+.result{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.max{display:flex;align-items:center;justify-content:center;gap:6px;font-family:"Oswald",sans-serif;font-weight:700;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.max small{font-family:"Barlow",sans-serif;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;line-height:1.25}
+.heart{font-size:30px;color:#ff5c8a;font-variation-settings:"FILL" 1}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.levels span{border-radius:8px;padding:5px 2px;text-align:center;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#111;line-height:1.2}
+.levels b{display:block;font-family:"Oswald",sans-serif;font-size:14px;font-variant-numeric:tabular-nums}
+.l1{background:var(--hr1)} .l2{background:var(--hr2)} .l3{background:var(--hr3)} .l4{background:var(--hr4)}
+.muted{margin:0;font-size:12px;line-height:1.4;color:var(--muted);text-align:center}
+.muted b{color:var(--text)}
+.disclaimer{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}

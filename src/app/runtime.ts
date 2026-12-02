@@ -74,11 +74,16 @@ export function createRuntime(win: Window = window): Runtime {
   }
 
   // tocar em "Iniciar aula" (abre o relógio) e dar play já pedem a tela acesa
+  // aviso de FC alta: vibra uma vez quando liga (onde o aparelho vibra; o iPhone não deixa)
+  let alerting = false;
   const awakeKey = () => `${store.session?.startedAt}|${!!store.clockModal}`;
   let lastKey = awakeKey();
   const unsubscribe = store.subscribe(() => {
     const key = awakeKey();
     if (key !== lastKey) { lastKey = key; void keepAwake(); }
+    const alert = store.hrAlertActive();
+    if (alert && !alerting) try { (nav as Navigator).vibrate?.([250, 120, 250]); } catch { /* ignora */ }
+    alerting = alert;
   });
 
   const resumeAll = () => { void ble.resume(true); void heart.resume(true); };
