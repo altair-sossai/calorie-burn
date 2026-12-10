@@ -58,7 +58,7 @@ flowchart LR
 - `requestStart()` valida os campos pro `cfg` e checa `bikeReady()` (simulada ou `hasBike()`). Não cria sessão: só abre o modal com `draft = total`.
 - Com o relógio parado, `shiftRemaining`/`setRemaining` mexem só no `draft` (preso entre 0 e o total, em segundos inteiros). Com o relógio andando, viram `syncClock(total − falta)` na hora.
 - `beginClass()` (play): sem sessão, grava `startKcal` = kcal atual da bike, cria a sessão e vai pro painel; em qualquer caso fecha o modal e chama `syncClock(total − draft)` — a aula já nasce com o relógio andando.
-- `openClock()` (botão de relógio do topo): se o relógio estiver parado (depois de desfazer um marco), o `draft` começa no fim do último marco concluído.
+- `openClock()` (Ajustes → Relógio da aula): se o relógio estiver parado (depois de desfazer um marco), o `draft` começa no fim do último marco concluído.
 - `openPlan()` ("Editar aula") liga `planModal`; `updatePlan({goal, total, interval})` grava a configuração e troca a sessão por `session.replan` (marcos feitos e relógio continuam; os próximos e o histórico de desfazer passam pro plano novo).
 - Bater a meta: o `tick()` consulta `session.shouldCelebrate`, grava `celebratedGoal` na aula salva (não repete num refresh) e liga `celebration`, que some depois de `CELEBRATION_MS` (8 s). Nada para: só desenha por cima.
 - `askEndClass()` ("Encerrar a aula") só liga `endModal` (a confirmação); `cancelEndClass()` desliga. `endClass()` (confirmou): zera `session` e fecha os modais, apaga a aula salva (`storage.clearClass`) e volta pra Configurar.

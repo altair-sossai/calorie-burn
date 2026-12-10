@@ -88,7 +88,7 @@ test.describe('batimentos pelo relógio', () => {
     await app.open();
     await app.pairWatch();
     await app.startWithSim();
-    await app.$('navBikes').click();
+    await app.menu('bikes');
     await app.$('heartRow').click();
     await app.$('heartForget').click();
     await expect(app.$('heartPair')).toBeVisible();
@@ -185,7 +185,7 @@ test.describe('perfil e FC máxima', () => {
     await expect(app.$('hrAlert')).toContainText('Atenção: 172 bpm');
     await expect(app.$('hrAlert')).toContainText('96%');
     await expect(app.$('heartBox')).toHaveAttribute('data-hr', '4');
-    await app.$('navFtp').click(); // não bloqueia o resto
+    await app.menu('ftp'); // não bloqueia o resto
     await app.$('ftpCancel').click();
     // descansando
     for (let i = 1; i <= 10; i++) {

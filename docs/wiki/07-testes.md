@@ -82,7 +82,7 @@ E ao fim de **todo** teste, verifica que não houve erro de JavaScript na págin
 | `startWithSim()` | seleciona a simulada e `start()` |
 | `advert(o)` | manda uma leitura da bike |
 | `advance(ms)` / `tick()` | avança o relógio do app / espera um redesenho (1,15 s) |
-| `setClock('245')` | recebe o tempo **já passado**, converte pro que falta (`42:15` numa aula de 45), abre o relógio do topo, toca no tempo, digita no `#clockInput` (`typeRemaining`) e fecha (OK, ou play se estava parado) |
+| `setClock('245')` | recebe o tempo **já passado**, converte pro que falta (`42:15` numa aula de 45), abre o relógio pelo menu Ajustes (`app.menu('clock')`), toca no tempo, digita no `#clockInput` (`typeRemaining`) e fecha (OK, ou play se estava parado) |
 | `card(16)` / `states()` / `tickLeft(8)` | cartão de um marco / `'done,now,-,…'` / posição do risco em % |
 
 ### Exemplo
@@ -101,7 +101,7 @@ test('sem sinal: segura os valores por 20 s', async ({ app }) => {
 
 ### Arquivos
 
-- `setup-and-bikes.spec.ts` — Configurar (sem menu, sem kcal inicial), iniciar só com a bike respondendo, relógio parado até o play e kcal inicial da bike, entrar com a aula andando, cadastro via Bluetooth, formato antigo, simulada, menu da aula (5 botões), aba Bike sem encerrar, encerrar aula com confirmação, sem Bluetooth, erro.
+- `setup-and-bikes.spec.ts` — Configurar (sem menu, sem kcal inicial), iniciar só com a bike respondendo, relógio parado até o play e kcal inicial da bike, entrar com a aula andando, cadastro via Bluetooth, formato antigo, simulada, menu Ajustes da aula (botão único, lista e cada opção), aba Bike sem encerrar, encerrar aula com confirmação, sem Bluetooth, erro.
 - `live.spec.ts` — marcos, velocímetro nos limites, glitch, sinal de 20 s, FTP, relógio (modal em contagem regressiva, ajustes na hora), tempo ao lado da zona, toques, refresh, +50, fim.
 - `heart.spec.ts` — perfil e FC máxima, cores, setinha e aviso; relógio de batimentos: parear, 20 s sem leitura, reconexão, refresh, erro, remover (`app.pairWatch()`, `app.heart(bpm)`).
 - `layout.spec.ts` — 320, 360, 375, 390 e 420 px: sem rolagem lateral, modal do relógio e menu dentro do cartão, velocímetro sem invadir o giro.

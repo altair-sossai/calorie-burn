@@ -46,10 +46,11 @@ Os dados do usuário estão no celular dele — nunca quebre o formato antigo.
 2. `intervals.test.ts`: escreva primeiro o caso com as contas da nova regra (como a tabela 410/521/631/700 da página 3).
 3. `session.test.ts` e `e2e/live.spec.ts` têm metas esperadas (ex.: "180 kcal") — atualize.
 
-## Adicionar um botão no topo
+## Adicionar uma opção ao menu Ajustes
 
-1. `src/components/Header.tsx`: um `<NavButton id=… icon=… label=… onClick=… />` dentro do bloco `{session && (…)}` — antes da aula não há menu (só a tela Configurar).
-2. Cuidado com o espaço: na aula já são 5 botões. O teste de layout em 320 px verifica se o menu cabe no cartão, e o teste "o menu só tem painel, bike, relógio, FTP e editar aula" (`setup-and-bikes.spec.ts`) conta os botões — atualize.
+1. `src/state/store.ts`: o nome novo em `MenuItem` e o `case` em `pickMenu` (fecha o menu e abre a tela).
+2. `src/components/MenuDialog.tsx`: uma linha em `options` (ícone, título e o texto de baixo com o valor de agora). O botão ganha o id `menu-<nome>`.
+3. `e2e/fixtures.ts`: o nome no tipo de `app.menu(…)`; o teste "o topo tem um botão só, Ajustes…" (`setup-and-bikes.spec.ts`) confere a lista de títulos — atualize. A lista precisa caber sem rolar num iPhone SE (375×667): confira com `SHOTS_W=375 SHOTS_H=667 npm run screenshots`.
 
 ## Regerar os prints do README
 
@@ -57,7 +58,7 @@ Os dados do usuário estão no celular dele — nunca quebre o formato antigo.
 npm run screenshots
 ```
 
-Gera `live.png` (aula no minuto 19:30, FTP 215, Bike simulada), `setup.png` (tela Configurar) e `clock.png` (Configurar depois de tocar em "Iniciar aula": o relógio parado esperando o play). O estado de cada um está em `scripts/screenshots.mjs`.
+Gera `live.png` (aula no minuto 19:30, FTP 215, Bike simulada), `menu.png` (a mesma aula com o menu Ajustes aberto), `setup.png` (tela Configurar) e `clock.png` (Configurar depois de tocar em "Iniciar aula": o relógio parado esperando o play). O estado de cada um está em `scripts/screenshots.mjs`.
 
 ## Checklist antes de publicar
 

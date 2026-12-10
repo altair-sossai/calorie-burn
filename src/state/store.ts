@@ -12,6 +12,8 @@ import * as storage from './storage';
 import type { Config, KV } from './storage';
 
 export type View = 'setup' | 'bikes' | 'live';
+/** Opções do menu "Ajustes" da aula (botão único do topo). */
+export type MenuItem = 'live' | 'bikes' | 'clock' | 'ftp' | 'plan' | 'heart' | 'profile' | 'end';
 /** Campos da tela Configurar. A kcal inicial não é digitada: vem da bike no play (`beginClass`). */
 export type Field = 'goal' | 'total' | 'interval' | 'ftp';
 export type Notice = { kind: 'noBle' } | { kind: 'bleError'; name: string; message: string; hasBle: boolean; step?: string };
@@ -97,6 +99,8 @@ export class AppStore {
   planModal = false;
   /** confirmação de "Encerrar a aula" aberta */
   endModal = false;
+  /** menu "Ajustes" da aula aberto (a lista que leva a cada tela de ajuste) */
+  menuModal = false;
   /** parabéns na tela: a meta batida e quando */
   celebration: { goal: number; at: number } | null = null;
 
@@ -197,6 +201,31 @@ export class AppStore {
   nav(v: View): void {
     this.view = !this.session ? 'setup' : v === 'setup' ? 'live' : v;
     this.emit();
+  }
+
+  /** Botão "Ajustes" do topo: abre a lista com todas as opções da aula. */
+  openMenu(): void {
+    if (!this.session) return;
+    this.menuModal = true;
+    this.emit();
+  }
+  closeMenu(): void {
+    this.menuModal = false;
+    this.emit();
+  }
+  /** Escolheu uma opção do menu: fecha o menu e abre a tela dela (fechando a tela, volta pro painel, não pro menu). */
+  pickMenu(item: MenuItem): void {
+    this.menuModal = false;
+    switch (item) {
+      case 'live':
+      case 'bikes': return this.nav(item);
+      case 'clock': return this.openClock();
+      case 'ftp': return this.openFtp();
+      case 'plan': return this.openPlan();
+      case 'heart': return this.openHeart();
+      case 'profile': return this.openProfile();
+      case 'end': return this.askEndClass();
+    }
   }
 
   /* ---------- configuração ---------- */
@@ -470,6 +499,7 @@ export class AppStore {
   endClass(): void {
     this.session = null;
     this.endModal = false;
+    this.menuModal = false;
     this.planModal = false;
     this.celebration = null;
     this.clockModal = null;

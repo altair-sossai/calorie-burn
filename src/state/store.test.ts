@@ -3,7 +3,7 @@ import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID } from '../ble/simulator';
 import { fakeClock, memoryStorage } from '../testing/helpers';
 import { KEYS } from './storage';
-import { AppStore, CELEBRATION_MS, FORECAST_REFRESH_MS, HOLD_MS, STALE_MS } from './store';
+import { AppStore, CELEBRATION_MS, FORECAST_REFRESH_MS, HOLD_MS, STALE_MS, type MenuItem } from './store';
 
 const reading = (o: Partial<KeiserReading> = {}): KeiserReading => ({
   realtime: true, id: 7, rpm: 80, hr: 130, watts: 150, kcal: 30, min: 1, sec: 2, dist: 1, distUnit: 'km', gear: 12, ...o,
@@ -409,6 +409,45 @@ describe('editar a aula e bater a meta', () => {
     m.store.beginClass();
     return m;
   };
+
+  it('menu Ajustes: só na aula; cada opção fecha o menu e abre a sua tela', () => {
+    const { store } = running();
+    const pick = (item: MenuItem) => {
+      store.openMenu();
+      expect(store.menuModal).toBe(true);
+      store.pickMenu(item);
+      expect(store.menuModal).toBe(false);
+    };
+    pick('ftp');
+    expect(store.ftpModal).toBe(true);
+    store.closeFtp();
+    pick('plan');
+    expect(store.planModal).toBe(true);
+    store.closePlan();
+    pick('clock');
+    expect(store.clockModal).not.toBeNull();
+    store.closeClock();
+    pick('heart');
+    expect(store.heartModal).toBe(true);
+    store.closeHeart();
+    pick('profile');
+    expect(store.profileModal).toBe(true);
+    store.closeProfile();
+    pick('bikes');
+    expect(store.view).toBe('bikes');
+    pick('live');
+    expect(store.view).toBe('live');
+    store.openMenu();
+    store.closeMenu();
+    expect(store.menuModal).toBe(false);
+    pick('end');
+    expect(store.endModal).toBe(true);
+    store.openMenu();
+    store.endClass();
+    expect(store.menuModal).toBe(false);
+    store.openMenu();
+    expect(store.menuModal).toBe(false); // sem aula não há menu
+  });
 
   it('updatePlan muda a aula, a configuração e o salvo, sem encerrar', () => {
     const { store, saved } = running();

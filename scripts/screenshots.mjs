@@ -16,7 +16,8 @@ function seed(view) {
   localStorage.clear();
   localStorage.setItem('ritmoQueimaCfg', JSON.stringify({ goal: 700, total: 45, interval: 8, ftp: 215, chosen: -1 }));
   localStorage.setItem('ritmoQueimaBikes', JSON.stringify([7, 12]));
-  if (view !== 'live') return;
+  if (view !== 'live' && view !== 'menu') return;
+  localStorage.setItem('ritmoQueimaPerfil', JSON.stringify({ sex: 'm', age: 34, weight: 83, height: 178, hrMax: null }));
   const goal = 700, total = 45, ends = [8, 16, 24, 32, 40, 45];
   let prevT = 0, prevG = 0;
   const iv = ends.map((t) => { const g = (goal * t) / total; const o = { start: prevT, end: t, baseline: prevG, goal: g }; prevT = t; prevG = g; return o; });
@@ -27,14 +28,15 @@ function seed(view) {
   localStorage.setItem('ritmoQueimaAula', JSON.stringify({ startedAt: now - 19.5 * 60000, intervals: iv, confirmedIdx: 2, history: [], clock: { at: now - 3.5 * 60000, min: 16 }, kcal: 330 }));
 }
 
-// clock = tela Configurar depois de tocar em Iniciar aula (relógio parado esperando o play)
-for (const view of ['live', 'setup', 'clock']) {
+// clock = tela Configurar depois de tocar em Iniciar aula (relógio parado esperando o play); menu = Ajustes aberto na aula
+for (const view of ['live', 'menu', 'setup', 'clock']) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   await page.addInitScript(seed, view);
   await page.goto(base);
   await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
   if (view === 'clock') await page.click('#startBtn');
   await page.waitForTimeout(2500); // leituras da bike simulada + fontes
+  if (view === 'menu') await page.click('#navMenu');
   if (view === 'live') await page.evaluate(() => { const b = document.getElementById('intervals'); b.scrollTop = b.children[1].offsetTop; });
   await page.screenshot({ path: `${dir}/${view}.png` });
   await page.close();

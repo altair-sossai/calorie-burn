@@ -9,11 +9,13 @@ Painel de ritmo de calorias para bike indoor **Keiser M3**, com leitura ao vivo 
 <table>
   <tr>
     <td align="center"><img src="screenshots/live.png" width="260" alt="Painel ao vivo: velocímetro de %FTP, rpm, kcal, watts, marcos e previsão"></td>
+    <td align="center"><img src="screenshots/menu.png" width="260" alt="Menu Ajustes da aula: meta, relógio, FTP, bike, relógio de batimentos, perfil e encerrar"></td>
     <td align="center"><img src="screenshots/setup.png" width="260" alt="Tela de configuração da aula: metas, FTP e bike via Bluetooth"></td>
     <td align="center"><img src="screenshots/clock.png" width="260" alt="Relógio da aula parado, esperando o play"></td>
   </tr>
   <tr>
     <td align="center"><b>Painel ao vivo</b></td>
+    <td align="center"><b>Ajustes da aula</b></td>
     <td align="center"><b>Configurar</b></td>
     <td align="center"><b>Relógio da aula</b></td>
   </tr>
@@ -31,7 +33,7 @@ Com a bike ok, abre o **relógio da aula**, em contagem regressiva como o da sal
 
 Com o relógio andando, o **tempo da aula** (MM:SS) aparece no topo do painel, ao lado do selo da zona, e alimenta um **risco vertical** em cima da barra de kcal do marco atual, que mostra onde você deveria estar no bloco (4 min depois do minuto 8, o risco está na metade do bloco 8→16). Quando o risco chega ao fim, o marco é **concluído sozinho** e o app já recalcula e passa pro próximo.
 
-Durante a aula, o **botão de relógio** no topo abre o mesmo relógio: os ajustes valem na hora, pra acompanhar o relógio da sala se ele estiver diferente. Pra digitar, aceita `38:15`, `38 15` e `3815` (MMSS) — e também `815` (MSS) ou só minutos (`3` = 3 min). O tempo acertado manda nos marcos: os que terminam até esse ponto ficam concluídos (os que faltavam são concluídos sozinhos, como no avanço normal) e os já confirmados que terminam depois dele são **desmarcados**, voltando as metas ao que eram antes deles — ex. com 8 e 16 confirmados, acertar o relógio em 35:00 (minuto 10) desmarca o 16 e o risco fica em 25% do bloco 8→16.
+Durante a aula, **Ajustes → Relógio da aula** abre o mesmo relógio: os ajustes valem na hora, pra acompanhar o relógio da sala se ele estiver diferente. Pra digitar, aceita `38:15`, `38 15` e `3815` (MMSS) — e também `815` (MSS) ou só minutos (`3` = 3 min). O tempo acertado manda nos marcos: os que terminam até esse ponto ficam concluídos (os que faltavam são concluídos sozinhos, como no avanço normal) e os já confirmados que terminam depois dele são **desmarcados**, voltando as metas ao que eram antes deles — ex. com 8 e 16 confirmados, acertar o relógio em 35:00 (minuto 10) desmarca o 16 e o risco fica em 25% do bloco 8→16.
 
 Os marcos também podem ser tocados: tocar no marco atual o confirma e acerta o relógio (toque no 8 = minuto 8 da aula); só dá pra confirmar o próximo da fila, em sequência, e só dá pra desfazer o último confirmado (pra corrigir um toque errado). Desfazer um marco **para o relógio**; pra ele voltar a andar, toque em outro marco ou abra o relógio, ajuste e dê play.
 
@@ -50,9 +52,9 @@ As bikes só entram na lista **via Bluetooth**: você busca, toca em "+" na bike
 1. **Configurar** (antes da aula, sem menu no topo) — meta (kcal), **FTP (watts)**, tempo da aula e intervalo (min); logo abaixo, a bike: busca via Bluetooth, adiciona as detectadas, exclui as que não usa mais e escolhe qual está em uso; e o botão "Iniciar aula", que abre o relógio.
 2. **Painel ao vivo** — um cartão por marco (minuto final em destaque, meta cumulativa, quanto falta no bloco); e o essencial da bike: %FTP e rpm em destaque (o que o instrutor pede), kcal e watts logo abaixo, colados nos marcos.
 
-Durante a aula, o topo só tem o que faz sentido mudar sem recomeçar: **painel**, **bike** (trocar de bike ou reconectar o Bluetooth, sem encerrar a aula), **relógio**, **FTP** e **editar aula**.
+Durante a aula, o topo tem um botão só, **Ajustes**, que abre uma lista com tudo o que dá pra mudar sem recomeçar, em botões grandes com o valor de agora: **meta, tempo e intervalo**, **relógio da aula**, **FTP**, **bike e Bluetooth** (trocar de bike ou reconectar, sem encerrar a aula), **relógio de batimentos**, **perfil** e, por último, em vermelho, **encerrar a aula**. Tocar numa opção fecha a lista e abre a tela dela; fora do painel, a lista também tem **Voltar ao painel**.
 
-**Editar aula** muda meta, tempo e intervalo **sem encerrar**: os marcos feitos e o relógio continuam e só os próximos são refeitos (o intervalo novo conta a partir do último feito). Encurtando a aula, saem os marcos feitos que terminavam depois do novo fim. É ali também que fica **Encerrar a aula**, que pede confirmação, descarta marcos e relógio e volta pra Configurar.
+**Editar aula** muda meta, tempo e intervalo **sem encerrar**: os marcos feitos e o relógio continuam e só os próximos são refeitos (o intervalo novo conta a partir do último feito). Encurtando a aula, saem os marcos feitos que terminavam depois do novo fim. Ali e no fim da lista de Ajustes fica **Encerrar a aula**, que pede confirmação, descarta marcos e relógio e volta pra Configurar.
 
 Ao **bater a meta**, o app dá os parabéns (confetes e um cartão que some em 8 s ou tocando nele) e **continua contando**; a kcal fica com o troféu "meta batida". Cada meta é comemorada uma vez por aula, mesmo com refresh; subindo a meta, comemora de novo.
 
@@ -72,7 +74,7 @@ O painel ao vivo mostra o **%FTP** — watts de agora divididos pelo FTP configu
 | 4 | 90–105% | amarelo |
 | 5 | acima de 105% | vermelho |
 
-Como é normal mudar o FTP durante a aula, há um botão de FTP no topo: ele abre um modal com o FTP atual, pra digitar ou ajustar de 5 em 5 (− / +, segurando repete), mostrando na hora quanto os watts de agora dariam de %FTP com o valor novo; ao salvar, vale na hora.
+Como é normal mudar o FTP durante a aula, há a opção **Alterar FTP** no menu Ajustes: ela abre um modal com o FTP atual, pra digitar ou ajustar de 5 em 5 (− / +, segurando repete), mostrando na hora quanto os watts de agora dariam de %FTP com o valor novo; ao salvar, vale na hora.
 
 Falhas curtas de leitura não apagam o painel: %FTP, rpm e watts continuam mostrando o último valor por até **20 s sem sinal**. Só depois disso o %FTP vira traço, o ponteiro e o selo da zona somem e aparecem o aviso "sem sinal" e o botão "Reconectar bike" (a retomada automática da escuta em segundo plano continua começando após 4 s sem sinal). Com FTP 0/vazio, o velocímetro fica oculto.
 

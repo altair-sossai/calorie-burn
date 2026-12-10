@@ -65,7 +65,7 @@ Controla um navegador de verdade (Chromium/Chrome) por código.
 ### Localizadores e espera automática
 
 ```ts
-await app.$('navClock').click();                         // espera o botão existir e estar clicável
+await app.$('navMenu').click();                          // espera o botão existir e estar clicável
 await expect(app.$('fcLabel')).toHaveText('previsão no fim da aula');   // tenta de novo até 5 s
 ```
 

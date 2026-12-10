@@ -61,7 +61,7 @@ for (const width of [320, 360, 375, 390, 420]) {
     expect(gauge!.x + gauge!.width).toBeLessThanOrEqual(rpm!.x + 1);
 
     // o modal de FTP cabe no cartão, com − e + dos lados do número
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     expect(await inside('#ftpModal', '[data-testid="phone"]')).toBe(true);
     expect(await inside('#ftpInput', '#ftpModal')).toBe(true);
     expect(await noHorizontalScroll()).toBe(true);
@@ -82,9 +82,9 @@ for (const [width, height] of [[320, 568], [390, 664]]) {
     await expect(app.$('profileSave')).toBeInViewport({ ratio: 1 });
     await app.$('profileCancel').click();
     await app.startWithSim();
-    await app.$('navBikes').click();
+    await app.menu('bikes');
     await expect(app.$('backLive')).toBeInViewport({ ratio: 1 });
-    await app.$('navEdit').click();
+    await app.menu('plan');
     await expect(app.$('planSave')).toBeInViewport({ ratio: 1 });
     const [a, b] = await Promise.all([app.$('planModal').boundingBox(), page.getByTestId('phone').boundingBox()]);
     expect(a!.y).toBeGreaterThanOrEqual(b!.y);

@@ -130,7 +130,7 @@ sequenceDiagram
 3. Os ajustes (`shiftRemaining(−1/60)`…) e o tempo digitado (`setRemaining`) só mudam o `draft`, preso entre 0 e 45 e arredondado em segundos inteiros. **Cancelar** → `closeClock()`: modal fecha, continua em Configurar, nada salvo.
 4. **Iniciar** → `store.beginClass()`: `cfg.startKcal = round(live.kcal)` (a kcal que a bike mostra agora), `session.newSession(plan, now)`, `view = 'live'`, fecha o modal e `syncClock(45 − draft)` — com o draft intacto, minuto 0. O relógio já anda: tempo `00:00` ao lado da zona, risco no começo do primeiro marco e previsão na fase `warmup` ("previsão a partir dos 5 min").
 
-**Acertar com a aula andando:** botão de relógio do topo → `store.openClock()` → o modal abre com o relógio **andando** (`remaining()` = 45 − `classMin()`).
+**Acertar com a aula andando:** Ajustes → Relógio da aula → `store.pickMenu('clock')` → `store.openClock()` → o modal abre com o relógio **andando** (`remaining()` = 45 − `classMin()`).
 
 1. Toca no tempo → o relógio vira o campo `#clockInput`, já focado com `32:40` (o que falta agora) selecionado. **Voltar**/Esc → volta pro relógio, nada muda.
 2. Digita `3230` e OK/Enter → `parseClassTime("3230")` → só dígitos, 4 casas → 32 min + 30 s → `32.5` que **faltam**. Inválido → aviso vermelho embaixo do campo e continua digitando.

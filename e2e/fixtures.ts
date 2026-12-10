@@ -127,6 +127,12 @@ export class AppDriver {
     await expect(this.$('heartName')).toHaveText('Xiaomi Smart Band 10 7E84');
     await this.$('heartClose').click();
   }
+  /** abre o menu "Ajustes" do topo e toca numa opção (live, bikes, clock, ftp, plan, heart, profile, end) */
+  async menu(item: 'live' | 'bikes' | 'clock' | 'ftp' | 'plan' | 'heart' | 'profile' | 'end') {
+    await this.$('navMenu').click();
+    await this.$(`menu-${item}`).click();
+    await expect(this.$('menuModal')).toHaveCount(0);
+  }
   async watchCalls(): Promise<number> {
     return this.page.evaluate(() => (window as unknown as { __watchCalls: number }).__watchCalls);
   }
@@ -137,11 +143,11 @@ export class AppDriver {
     await this.$('clockInput').press('Enter');
   }
   /**
-   * Acerta o relógio pelo tempo já passado da aula (qualquer formato do parseClassTime): abre o relógio no topo, toca no
+   * Acerta o relógio pelo tempo já passado da aula (qualquer formato do parseClassTime): abre o relógio pelo menu Ajustes, toca no
    * tempo e digita o que falta (aula de `total` min); depois OK, ou play se o relógio estava parado.
    */
   async setClock(elapsed: string, total = 45) {
-    await this.$('navClock').click();
+    await this.menu('clock');
     await this.typeRemaining(fmtClassTime(total - parseClassTime(elapsed)!));
     await expect(this.$('clockInput')).toHaveCount(0);
     if (await this.$('clockPlay').count()) await this.$('clockPlay').click();

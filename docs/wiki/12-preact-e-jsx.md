@@ -29,7 +29,7 @@ Regras do JSX:
 
 - `{expressão}` insere valores: `{Math.round(store.live.kcal)}`.
 - Atributos com valor JS: `data-running={running ? 'true' : 'false'}` (no `ClockSync`), `style={{ width: '50%' }}` (objeto).
-- Um único elemento raiz; pra agrupar sem criar `<div>`, use `<>…</>` (fragmento — veja `NO_BLE` e o `BikePicker` em `BikesView.tsx`, ou os 5 botões da aula no `Header`).
+- Um único elemento raiz; pra agrupar sem criar `<div>`, use `<>…</>` (fragmento — veja `NO_BLE` e o `BikePicker` em `BikesView.tsx`, ou o `MenuDialog`).
 - No Preact pode usar `class` (no React seria `className`).
 
 ## Componentes e props
@@ -37,11 +37,12 @@ Regras do JSX:
 Um componente é uma **função que recebe props e devolve JSX**. Nome com maiúscula.
 
 ```tsx
-function NavButton(p: { id: string; icon: string; label: string; active?: boolean; onClick: () => void }) {
-  return <button class={p.active ? 'navbtn active' : 'navbtn'} id={p.id} onClick={p.onClick}>…</button>;
+function TrendArrow({ trend, class: cls }: { trend: HrTrend | null; class?: string }) {
+  if (!trend) return null;
+  return <span class={`mi ${cls ?? ''}`} data-trend={trend}>…</span>;
 }
 
-<NavButton id="navFtp" icon="speed" label="Alterar FTP" onClick={() => store.openFtp()} />
+<TrendArrow trend={hr?.trend ?? null} class={s.trend} />
 ```
 
 Props são somente-leitura: o filho não muda o pai; ele chama uma função recebida (`onClick`).

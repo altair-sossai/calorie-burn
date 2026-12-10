@@ -12,6 +12,7 @@ import { Header } from './Header';
 import { HeartAlert } from './HeartAlert';
 import { HeartDialog } from './HeartDialog';
 import { LiveView } from './LiveView';
+import { MenuDialog } from './MenuDialog';
 import { ProfileDialog } from './ProfileDialog';
 import { SetupView } from './SetupView';
 
@@ -32,6 +33,7 @@ export function App({ runtime }: { runtime: Runtime }) {
         <footer class={s.version}>Versão {__APP_VERSION__}</footer>
         <Celebration />
         <HeartAlert />
+        {runtime.store.menuModal && <MenuDialog />}
         {runtime.store.clockModal && <ClockSync />}
         {runtime.store.ftpModal && <FtpDialog />}
         {runtime.store.heartModal && <HeartDialog />}

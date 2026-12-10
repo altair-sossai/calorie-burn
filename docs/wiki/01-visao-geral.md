@@ -13,8 +13,8 @@ flowchart LR
   S[Configurar<br/>meta, FTP, aula, intervalo<br/>+ escolha da bike] -->|Iniciar aula| C[Relógio da aula<br/>modal, parado]
   C -->|Cancelar| S
   C -->|Iniciar = play| L[Painel ao vivo]
-  L <-->|menu do topo| B[Bike<br/>trocar/reconectar]
-  L -->|Editar aula → Encerrar| S
+  L <-->|Ajustes| B[Bike<br/>trocar/reconectar]
+  L -->|Ajustes → Encerrar| S
 ```
 
 - **Configurar** (`components/SetupView.tsx`): a única tela antes da aula, sem menu no topo. Os parâmetros (meta, FTP, aula, intervalo) e, embaixo, a escolha da bike (`BikePicker`): busca via Bluetooth, bikes detectadas, cadastro e a **Bike simulada**, que está sempre lá.
@@ -22,7 +22,7 @@ flowchart LR
 - **Painel ao vivo** (`components/LiveView.tsx`): a aula acontecendo.
 - **Bike** (`components/BikesView.tsx`): só durante a aula — o mesmo `BikePicker` + "Voltar ao painel", pra trocar ou reconectar a bike sem encerrar a aula.
 
-Durante a aula o topo tem 5 botões: **painel**, **bike**, **relógio** (reabre o modal), **FTP** (um modal: digita ou − / + de 5 em 5) e **editar aula** (muda meta, tempo e intervalo sem encerrar; **Encerrar a aula**, com confirmação, volta pra Configurar).
+Durante a aula o topo tem um botão só, **Ajustes**, que abre a lista (`MenuDialog`): **meta, tempo e intervalo** (muda sem encerrar), **relógio da aula** (reabre o modal), **FTP** (um modal: digita ou − / + de 5 em 5), **bike e Bluetooth**, **relógio de batimentos**, **perfil** e **encerrar a aula** (com confirmação, volta pra Configurar). Fora do painel, a lista também tem **Voltar ao painel**.
 
 Não tem campo de "kcal inicial": no play o app usa a kcal que a bike está mostrando naquele momento. Por isso o **Iniciar aula** só abre o relógio se a bike escolhida estiver respondendo (a simulada sempre responde).
 
@@ -34,7 +34,7 @@ Não tem campo de "kcal inicial": no play o app usa a kcal que a bike está most
 | **Meta cumulativa** | Quanta kcal você deveria ter no fim do marco (ex. 249 no minuto 16) | `Interval.goal` |
 | **Delta** | Quanto fazer só naquele marco (ex. +125) | `intervalDelta()` |
 | **Confirmar marco** | Tocar no marco atual quando a aula chega nele; recalcula os próximos com a kcal real | `session.confirm()` |
-| **Relógio de referência** | "Em tal instante a aula estava no minuto X". Começa no play do modal do relógio; depois dá pra acertar por um toque num marco ou pelo botão de relógio do topo | `Clock` / `session.clock` |
+| **Relógio de referência** | "Em tal instante a aula estava no minuto X". Começa no play do modal do relógio; depois dá pra acertar por um toque num marco ou por Ajustes → Relógio da aula | `Clock` / `session.clock` |
 | **Risco** | Tracinho branco na barra do marco atual: onde você deveria estar, pelo relógio | `timeProgress()` |
 | **Previsão** | Kcal estimada no fim da aula, no ritmo médio até agora (a partir dos 5 min, atualizada a cada 15 s) | `domain/forecast.ts`, `store.forecast()` |
 | **%FTP / zona** | Watts ÷ FTP; zonas 1–5 por faixa de % | `domain/zones.ts` |
@@ -53,7 +53,7 @@ Não tem campo de "kcal inicial": no play o app usa a kcal que a bike está most
 
 ## Exercícios
 
-1. Abra o app com a Bike simulada, inicie uma aula e, no relógio do topo, deixe faltando `37:10` (aula no minuto 7:50). O que acontece 10 segundos depois? Por quê?
+1. Abra o app com a Bike simulada, inicie uma aula e, em Ajustes → Relógio da aula, deixe faltando `37:10` (aula no minuto 7:50). O que acontece 10 segundos depois? Por quê?
 2. Com 8 e 16 concluídos, deixe o relógio faltando `35:00` (minuto 10). Quais marcos ficam concluídos? (Resposta na [página 3](03-dominio.md#syncclock-o-tempo-digitado-manda).)
 3. Encontre no código onde está escrito o texto "previsão: acerte o relógio". Se o play já põe o relógio andando, quando esse texto ainda aparece? (Dica: desfazer um marco.)
 4. Escolha uma bike que não está mandando leitura e toque em **Iniciar aula**. Que aviso aparece e quando ele some? (`store.requestStart()`.)

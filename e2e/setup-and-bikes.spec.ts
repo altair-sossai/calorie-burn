@@ -86,7 +86,7 @@ test.describe('Configurar', () => {
     await expect(page.getByTestId('interval-goal')).toHaveText(['188 kcal', '316 kcal', '444 kcal', '572 kcal', '700 kcal']); // 60 → 700
     await expect(app.$('classTime')).toHaveText(/^schedule00:0[0-1]$/);
 
-    await app.$('navClock').click();
+    await app.menu('clock');
     await expect(app.$('clockModal')).toHaveAttribute('data-running', 'true');
     await app.advance(10_000);
     await expect(app.$('clockTime')).toHaveText(/^39:(4\d|50)$/); // andando, em contagem regressiva (10 s + o tempo real do teste)
@@ -153,13 +153,38 @@ test.describe('Bikes', () => {
 });
 
 test.describe('durante a aula', () => {
-  test('o menu só tem painel, bike, relógio, FTP e editar aula', async ({ app, page }) => {
+  test('o topo tem um botão só, Ajustes, que abre a lista de opções', async ({ app, page }) => {
     await app.open();
     await app.startWithSim();
-    await expect(page.getByTestId('nav').locator('button')).toHaveCount(5);
-    for (const id of ['navLive', 'navBikes', 'navClock', 'navFtp', 'navEdit']) await expect(app.$(id)).toBeVisible();
-    await expect(app.$('title')).toHaveCount(0);
+    await expect(page.getByTestId('nav').locator('button')).toHaveCount(1);
+    await expect(app.$('title')).toHaveText('Aula');
     await expect(app.$('startBtn')).toHaveCount(0);
+    await app.$('navMenu').click();
+    const items = page.locator('#menuModal [id^="menu-"]');
+    await expect(items).toHaveCount(7); // no painel não tem "Voltar ao painel"
+    await expect(page.locator('#menuModal').getByTestId('menu-label')).toHaveText([
+      'Meta, tempo e intervalo', 'Relógio da aula', 'Alterar FTP', 'Bike e Bluetooth', 'Relógio de batimentos', 'Perfil', 'Encerrar a aula',
+    ]);
+    await expect(app.$('menu-ftp')).toContainText('150 W');
+    await expect(app.$('menu-plan')).toContainText('700 kcal · 45 min · marcos de 8 min');
+    await expect(app.$('menu-bikes')).toContainText('simulando');
+    await page.keyboard.press('Escape'); // fecha sem escolher
+    await expect(app.$('menuModal')).toHaveCount(0);
+    await app.$('navMenu').click();
+    await app.$('menuClose').click();
+    await expect(app.$('menuModal')).toHaveCount(0);
+    await app.menu('profile'); // cada opção fecha o menu e abre a sua tela
+    await expect(app.$('profileModal')).toBeVisible();
+    await app.$('profileCancel').click();
+    await app.menu('heart');
+    await expect(app.$('heartModal')).toBeVisible();
+    await app.$('heartClose').click();
+    await app.menu('bikes');
+    await expect(app.$('title')).toHaveText('Bike e Bluetooth');
+    await app.$('navMenu').click();
+    await expect(items).toHaveCount(8); // fora do painel aparece "Voltar ao painel"
+    await app.$('menu-live').click();
+    await expect(app.$('live')).toBeVisible();
   });
 
   test('aba Bike troca de bike sem encerrar a aula', async ({ app, page }) => {
@@ -167,7 +192,7 @@ test.describe('durante a aula', () => {
     await app.pairBike7();
     await app.advert({ kcal: 30 });
     await app.start();
-    await app.$('navBikes').click();
+    await app.menu('bikes');
     await expect(app.$('bikes')).toBeVisible();
     await expect(app.$('startBtn')).toHaveCount(0);
     await page.locator('#bikeList').getByTestId('bike-select').filter({ hasText: 'Bike simulada' }).click();
@@ -177,8 +202,10 @@ test.describe('durante a aula', () => {
   });
 
   test('encerrar aula pede confirmação e volta pra Configurar', async ({ app, page }) => {
+    let viaMenu = true; // pelo menu Ajustes e pelo "Editar aula"
     const askEnd = async () => {
-      await app.$('navEdit').click();
+      if ((viaMenu = !viaMenu)) return app.menu('end');
+      await app.menu('plan');
       await app.$('planEnd').click();
       await expect(app.$('planModal')).toHaveCount(0);
     };

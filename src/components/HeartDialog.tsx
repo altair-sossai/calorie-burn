@@ -19,7 +19,7 @@ export function TrendArrow({ trend, class: cls }: { trend: HrTrend | null; class
 }
 
 /** Situação do relógio numa palavra: bpm chegando, conectando, conectado sem leitura ou desconectado. */
-function useHeartStatus(): { on: boolean; text: string } {
+export function useHeartStatus(): { on: boolean; text: string } {
   const { store, heart } = useRuntime();
   if (heart.status === 'connecting') return { on: false, text: 'conectando…' };
   if (heart.status === 'idle') return { on: false, text: 'desconectado' };

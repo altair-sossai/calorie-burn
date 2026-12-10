@@ -20,7 +20,7 @@ Diferenças pro React que aparecem no código: `class` em vez de `className`, `o
 
 ```
 App                       ← único inscrito no store; redesenha tudo a cada emit()
-├── Header                ← sem aula: só o título "Configurar"; na aula: 5 botões (painel, bike, relógio, FTP, editar)
+├── Header                ← sem aula: só o título "Configurar"; na aula: o botão "Ajustes" (abre o MenuDialog)
 ├── .stage
 │   ├── SetupView         ← NumberField ×4, BikePicker, aviso #startBlock, "Iniciar aula" (#startBtn)
 │   ├── BikesView         ← (só na aula) BikePicker + "Voltar ao painel" (#backLive)
@@ -30,6 +30,7 @@ App                       ← único inscrito no store; redesenha tudo a cada em
 │       │   └── FtpGauge  ← velocímetro SVG
 │       ├── IntervalList  ← IntervalCard ×N, BonusCard
 │       └── Forecast
+├── MenuDialog            ← menu "Ajustes" da aula: lista de opções, cada uma abre a sua tela (só com store.menuModal)
 ├── ClockSync             ← modal do relógio (montado só com store.clockModal), por cima de tudo
 ├── FtpDialog             ← modal de FTP (só com store.ftpModal)
 ├── ProfileDialog         ← perfil: sexo, idade, peso, altura → FC máxima (só com store.profileModal); ProfileRow abre em SetupView e BikesView
@@ -55,19 +56,26 @@ Consequência: valores que dependem do tempo (tempo da aula, risco, "sem sinal" 
 
 ## Detalhes que valem a leitura
 
-### `Header.tsx` — o menu só existe na aula
+### `Header.tsx` e `MenuDialog.tsx` — um botão só na aula
 
-Antes da aula o topo tem só a chama e o título "Configurar" — não há pra onde ir. Com a aula (`store.session`), o título some (5 botões não cabem com o nome no celular) e aparecem:
+Antes da aula o topo tem só a chama e o título "Configurar" — não há pra onde ir. Com a aula (`store.session`), o título vira "Aula" (ou "Bike e Bluetooth" na aba Bike) e aparece **um botão só**, `#navMenu` ("Ajustes"), que chama `store.openMenu()`. Antes eram 5 ícones pequenos; virou uma lista porque, pedalando, é mais fácil acertar um botão grande e escrito.
 
-| Botão | Faz |
-|---|---|
-| `#navLive` | painel |
-| `#navBikes` | aba Bike: trocar/reconectar a bike sem encerrar a aula |
-| `#navClock` | `store.openClock()` — abre o modal do relógio |
-| `#navFtp` | `store.openFtp()` — abre o modal de FTP (`FtpDialog`) |
-| `#navEdit` | `store.openPlan()` — abre o "Editar aula" (`EditClassDialog`). Nele, **Encerrar a aula** → `store.askEndClass()`, o `EndClassDialog`: **Continuar** (`cancelEndClass`) ou **Encerrar** (`endClass`, volta pra Configurar) |
+O `MenuDialog` (`#menuModal`) é um `Modal` com uma lista de botões grandes (ícone, título e, embaixo, o valor de agora). Cada um chama `store.pickMenu(item)`, que fecha o menu e abre a tela da opção — fechando essa tela, volta pro painel, não pro menu:
 
-Os dois modais (relógio e FTP) usam o `Modal` de `Modal.tsx`: fundo escuro sobre o cartão, título com ícone, fecha tocando fora ou com Esc. No mesmo arquivo fica o `HoldButton`, o botão de ajuste que **repete segurando** (`pointerdown` dá o primeiro passo; depois de 400 ms, um passo a cada 80 ms até `pointerup`/`pointerleave`; pelo teclado, o `click` com `detail === 0` dá um passo).
+| Opção (`#menu-…`) | Texto de baixo | `pickMenu` faz |
+|---|---|---|
+| `live` (só fora do painel) | — | `nav('live')` |
+| `plan` — Meta, tempo e intervalo | `700 kcal · 45 min · marcos de 8 min` | `openPlan()` — o "Editar aula" (`EditClassDialog`) |
+| `clock` — Relógio da aula | `Faltam 25:26 · ajustar o tempo` | `openClock()` — o modal do relógio |
+| `ftp` — Alterar FTP | `215 W` | `openFtp()` — o `FtpDialog` |
+| `bikes` — Bike e Bluetooth | situação da conexão | `nav('bikes')` — trocar/reconectar sem encerrar |
+| `heart` — Relógio de batimentos | nome e bpm, ou "Parear o relógio" | `openHeart()` |
+| `profile` — Perfil | `Homem, 34 anos · FC máx. 184` | `openProfile()` |
+| `end` — Encerrar a aula (vermelho, por último) | "Pede confirmação antes" | `askEndClass()` — o `EndClassDialog`: **Continuar** (`cancelEndClass`) ou **Encerrar** (`endClass`, volta pra Configurar) |
+
+**Fechar**, Esc ou tocar fora → `store.closeMenu()`. A lista cabe sem rolar num iPhone SE (375×667); numa tela menor, rola por dentro com o **Fechar** fixo embaixo (`.modalActions`).
+
+Os modais (menu, relógio, FTP…) usam o `Modal` de `Modal.tsx`: fundo escuro sobre o cartão, título com ícone, fecha tocando fora ou com Esc. No mesmo arquivo fica o `HoldButton`, o botão de ajuste que **repete segurando** (`pointerdown` dá o primeiro passo; depois de 400 ms, um passo a cada 80 ms até `pointerup`/`pointerleave`; pelo teclado, o `click` com `detail === 0` dá um passo).
 
 ### `FtpDialog.tsx` — o modal de FTP
 
@@ -78,7 +86,7 @@ Um `<input type="number">` grande entre `−` e `+` (`HoldButton`, 5 em 5 W), de
 Relógio em **contagem regressiva**, igual ao da sala (40:00, 39:59…): mostra `store.remaining()` em grande, como num timer: setas em cima (somam) e embaixo (tiram) dos minutos e dos segundos (`HoldButton` com `data-step` `min+`/`min-`/`sec+`/`sec-` → `store.shiftRemaining(±1)` ou `(±1/60)`; segurando, repetem) e, tocando no tempo, o relógio vira um campo de texto (`TypeTime`: `#clockInput`, já focado e com o tempo selecionado) pra digitar o que **falta**, validado por `parseClassTime` → `store.setRemaining`. Inválido → o aviso aparece embaixo do campo (`#clockInputHelp`, `aria-invalid`) e nada muda; **Voltar**/Esc volta pro relógio sem aplicar. Dois jeitos de estar aberto (`data-running` no `#clockModal`):
 
 - **Parado** (antes do play, ou depois de desfazer um marco): os ajustes mexem só no rascunho. Botões **Cancelar**/**Fechar** (`closeClock`) e **Iniciar**/**Play** (`beginClass`).
-- **Andando** (aberto pelo `#navClock` na aula): os ajustes valem na hora (`syncClock`); só tem **OK**.
+- **Andando** (aberto por Ajustes → Relógio da aula): os ajustes valem na hora (`syncClock`); só tem **OK**.
 
 O modal fica dentro do `.phone` (`position:absolute` sobre o cartão, que é `position:relative`), então cabe em qualquer largura — o `layout.spec.ts` confere.
 

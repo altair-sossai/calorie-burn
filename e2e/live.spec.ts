@@ -13,9 +13,8 @@ async function startClass(app: AppDriver) {
 test.describe('início da aula', () => {
   test('marcos, topo e rodapé', async ({ app, page }) => {
     await startClass(app);
-    await expect(app.$('navLive')).toBeEnabled();
-    await expect(app.$('navClock')).toBeVisible();
-    await expect(app.$('title')).toHaveCount(0); // no painel fica só a chama
+    await expect(app.$('navMenu')).toBeVisible();
+    await expect(app.$('title')).toHaveText('Aula');
     await expect(page.getByTestId('interval-num')).toHaveText(['8min', '16min', '24min', '32min', '40min', '45min']);
     await expect(page.getByTestId('interval-goal')).toHaveText(['124 kcal', '249 kcal', '373 kcal', '498 kcal', '622 kcal', '700 kcal']);
     await expect(page.getByTestId('interval-delta')).toHaveText(['+124 kcal', '+125 kcal', '+124 kcal', '+125 kcal', '+124 kcal', '+78 kcal']);
@@ -102,7 +101,7 @@ test.describe('painel ao vivo', () => {
   test('FTP pelo modal do topo', async ({ app, page }) => {
     await startClass(app);
     await app.advert({ watts: 160 });
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await expect(app.$('ftpInput')).toHaveValue('150');
     await app.$('ftpInput').fill('200');
     await expect(app.$('ftpInfo')).toHaveText('Agora: 160 W = 80% · zona 3'); // prévia antes de salvar
@@ -113,14 +112,14 @@ test.describe('painel ao vivo', () => {
     await expect(app.$('zone')).toHaveText('Zona 3');
 
     // vazio não salva; cancelar mantém o que estava
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await app.$('ftpInput').fill('');
     await expect(app.$('ftpSave')).toBeDisabled();
     await app.$('ftpCancel').click();
     await expect(app.$('ftpPct')).toHaveText('80');
 
     // − / + de 5 em 5; Enter salva
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await expect(app.$('ftpInput')).toHaveValue('200');
     await page.locator('[data-step="ftp+"]').click();
     await page.locator('[data-step="ftp+"]').click();
@@ -130,14 +129,14 @@ test.describe('painel ao vivo', () => {
     await expect(app.$('ftpModal')).toHaveCount(0);
     await expect(app.$('ftpPct')).toHaveText('78');
 
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await app.$('ftpInput').fill('0');
     await app.$('ftpSave').click();
     await expect(app.$('ftpBox')).toHaveCount(0);
     await expect(app.$('zone')).toHaveCount(0);
 
     // Esc fecha sem salvar
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await app.$('ftpInput').fill('150');
     await page.keyboard.press('Escape');
     await expect(app.$('ftpModal')).toHaveCount(0);
@@ -156,7 +155,7 @@ test.describe('relógio da aula', () => {
     await expect(app.$('fcDiff')).toHaveCount(0);
 
     // o modal mostra o que falta (42:15) e os ajustes valem na hora
-    await app.$('navClock').click();
+    await app.menu('clock');
     await expect(app.$('clockTime')).toHaveText(/^42:1[4-5]$/);
     await page.locator('[data-step="min-"]').click(); // falta menos = mais tempo de aula
     await expect(app.$('classTime')).toHaveText(/^schedule03:4[5-6]$/);
@@ -178,7 +177,7 @@ test.describe('relógio da aula', () => {
     await expect(app.$('clockModal')).toHaveCount(0);
     await expect(app.$('classTime')).toHaveText(/^schedule03:4[5-6]$/);
 
-    await app.$('navClock').click();
+    await app.menu('clock');
     await app.typeRemaining('3000'); // 30:00 faltando = minuto 15
     await expect(app.$('clockTime')).toHaveText(/^(30:00|29:59)$/);
     await app.$('clockOk').click();
@@ -271,7 +270,7 @@ test.describe('refresh e fim da aula', () => {
     const goals = await page.getByTestId('interval-goal').allTextContents();
     await app.reload();
     await expect(app.$('live')).toBeVisible();
-    await expect(app.$('navLive')).toBeEnabled();
+    await expect(app.$('navMenu')).toBeVisible();
     expect(await app.states()).toBe('done,done,now,-,-,-');
     await expect(page.getByTestId('interval-goal')).toHaveText(goals);
     expect(await app.tickLeft(24)).not.toBeNull();
@@ -304,7 +303,7 @@ test.describe('editar a aula sem encerrar', () => {
     await startClass(app);
     await app.setClock('10:00');
     expect(await app.states()).toBe('done,now,-,-,-,-');
-    await app.$('navEdit').click();
+    await app.menu('plan');
     await expect(app.$('plan-goal')).toHaveValue('700');
     await expect(app.$('planInfo')).toContainText('Faltam 670 kcal em');
     await page.locator('[data-step="goal+"]').click();
@@ -328,10 +327,10 @@ test.describe('editar a aula sem encerrar', () => {
 
   test('cancelar e Esc não mudam nada', async ({ app, page }) => {
     await startClass(app);
-    await app.$('navEdit').click();
+    await app.menu('plan');
     await app.$('plan-goal').fill('900');
     await app.$('planCancel').click();
-    await app.$('navEdit').click();
+    await app.menu('plan');
     await expect(app.$('plan-goal')).toHaveValue('700');
     await app.$('plan-goal').fill('900');
     await page.keyboard.press('Escape');
@@ -353,7 +352,7 @@ test.describe('meta batida', () => {
     // não bloqueia: o painel segue contando e os botões do topo funcionam
     await app.advert({ kcal: 712 });
     await expect(app.$('kcal')).toHaveText('712');
-    await app.$('navFtp').click();
+    await app.menu('ftp');
     await app.$('ftpCancel').click();
     await app.advance(9000);
     await expect(app.$('celebration')).toHaveCount(0);
