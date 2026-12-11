@@ -119,6 +119,20 @@ describe('BluetoothController.resume', () => {
     expect(getDevices).not.toHaveBeenCalled();
   });
 
+  it('pausada (seletor do relógio aberto) para a escuta e não retoma até unpause', async () => {
+    const dev = fakeDevice();
+    const { ctrl } = setup({ getDevices: vi.fn(async () => [dev]) });
+    await ctrl.resume(true);
+    ctrl.pause();
+    expect(dev.unwatchAdvertisements).toHaveBeenCalledTimes(1);
+    await ctrl.resume(true);
+    expect(dev.watchAdvertisements).toHaveBeenCalledTimes(1);
+    await ctrl.unpause();
+    expect(dev.watchAdvertisements).toHaveBeenCalledTimes(2);
+    await ctrl.unpause(); // sem pausa: nada
+    expect(dev.watchAdvertisements).toHaveBeenCalledTimes(2);
+  });
+
   it('release para a escuta', async () => {
     const dev = fakeDevice();
     const { ctrl } = setup({ getDevices: vi.fn(async () => [dev]) });

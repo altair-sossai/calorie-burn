@@ -93,6 +93,7 @@ Cinco chaves no `localStorage` — as três primeiras são **as mesmas da versã
 | `ritmoQueimaAula` | `{startedAt, intervals, confirmedIdx, history, clock, kcal, celebratedGoal?}` |
 | `ritmoQueimaPerfil` | perfil: `{sex, age, weight, height, hrMax}` |
 | `ritmoQueimaRelogio` | relógio de batimentos pareado: `{id, name}` ou `null` |
+| `ritmoQueimaRelogioFiltro` | filtro da busca do relógio (começo do nome; `''` = sem filtro). Fica ao remover o relógio |
 
 Regras:
 

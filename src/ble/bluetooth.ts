@@ -53,6 +53,8 @@ export class BluetoothController {
   private leScan: LeScan | null = null;
   private lastResume = 0;
   private resuming = false;
+  /** pausada enquanto o seletor do relógio está aberto */
+  private paused = false;
   scanMode: ScanMode = 'idle';
 
   constructor(private deps: BluetoothDeps) {}
@@ -93,7 +95,7 @@ export class BluetoothController {
   /** Reinicia a escuta das bikes já autorizadas. Sem `force`, respeita RESUME_MS desde a última tentativa. */
   async resume(force: boolean): Promise<void> {
     const bt = this.deps.bluetooth();
-    if (!bt || this.resuming || this.deps.isHidden()) return;
+    if (!bt || this.paused || this.resuming || this.deps.isHidden()) return;
     const now = this.deps.now();
     if (!force && now - this.lastResume < RESUME_MS) return;
     this.lastResume = now;
@@ -106,11 +108,12 @@ export class BluetoothController {
         catch (e) { console.warn('Bluetooth: getDevices falhou', e); }
       }
       for (const d of devices.values()) {
+        if (this.paused) break; // o seletor do relógio abriu no meio
         if (typeof d.watchAdvertisements !== 'function' || !this.isBike(d)) continue;
         try { await this.watchDevice(d); }
         catch (e) { console.warn('Bluetooth: não foi possível retomar a escuta', e); }
       }
-      if (this.leScan && !this.leScan.active && bt.requestLEScan) {
+      if (this.leScan && !this.leScan.active && bt.requestLEScan && !this.paused) {
         try { this.leScan = await bt.requestLEScan(LE_OPTS); }
         catch (e) { console.warn('Bluetooth: não foi possível retomar a varredura', e); }
       }
@@ -124,6 +127,22 @@ export class BluetoothController {
   release(): void {
     this.watched.forEach((w) => this.stopWatch(w));
     if (this.leScan && this.leScan.active) try { this.leScan.stop(); } catch { /* ignora */ }
+  }
+
+  /**
+   * Para a escuta enquanto o seletor do relógio está aberto: no iPhone, a escuta da bike rodando junto pode atrapalhar o
+   * seletor a achar o relógio. As bikes continuam lembradas; `unpause` retoma.
+   */
+  pause(): void {
+    this.paused = true;
+    this.release();
+  }
+
+  /** Retoma a escuta depois de `pause`. */
+  async unpause(): Promise<void> {
+    if (!this.paused) return;
+    this.paused = false;
+    await this.resume(true);
   }
 
   /** Botão "Buscar bike" / "Reconectar bike". */

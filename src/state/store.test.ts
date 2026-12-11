@@ -34,6 +34,27 @@ describe('relógio (batimentos)', () => {
     expect(saved(KEYS.heart)).toBeNull();
   });
 
+  it('filtro da busca: o relógio novo vira o filtro, e dá pra editar', () => {
+    const { store, saved } = make();
+    expect(store.heartFilter).toBe('');
+    store.setHeart({ id: 'a', name: 'Xiaomi Smart Band 10 7E84' });
+    expect(store.heartFilter).toBe('Xiaomi Smart Band 10 7E84');
+    expect(saved(KEYS.heartFilter)).toBe('Xiaomi Smart Band 10 7E84');
+    store.setHeartFilter('  Xiaomi ');
+    expect(store.heartFilter).toBe('Xiaomi');
+    store.setHeart({ id: 'b', name: 'Xiaomi Smart Band 9' }); // o filtro já pega: fica
+    expect(store.heartFilter).toBe('Xiaomi');
+    store.setHeartFilter('');
+    store.setHeart({ id: 'b', name: 'Xiaomi Smart Band 9' }); // reconectar no mesmo: não mexe
+    expect(store.heartFilter).toBe('');
+    store.setHeart({ id: 'c', name: 'Amazfit Band 7' });
+    expect(store.heartFilter).toBe('Amazfit Band 7');
+    store.setHeart({ id: 'd', name: 'Relógio' }); // sem nome: não tem o que filtrar
+    expect(store.heartFilter).toBe('Amazfit Band 7');
+    store.removeHeart(); // o filtro é ajuste, fica
+    expect(make({ [KEYS.heartFilter]: 'Amazfit Band 7' }).store.heartFilter).toBe('Amazfit Band 7');
+  });
+
   it('volta pareado no refresh', () => {
     expect(make({ [KEYS.heart]: { id: 'a', name: 'Band' } }).store.heart).toEqual({ id: 'a', name: 'Band' });
   });

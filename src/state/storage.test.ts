@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStorage } from '../testing/helpers';
-import { KEYS, loadBikes, loadClass, loadConfig, loadHeart, loadProfile, saveClass, saveConfig, saveHeart, saveProfile } from './storage';
+import { KEYS, loadBikes, loadClass, loadConfig, loadHeart, loadHeartFilter, loadProfile, saveClass, saveConfig, saveHeart, saveHeartFilter, saveProfile } from './storage';
 
 describe('relógio', () => {
   it('ida e volta, e remover', () => {
@@ -10,6 +10,14 @@ describe('relógio', () => {
     expect(loadHeart(kv)).toEqual({ id: 'a', name: 'Band' });
     saveHeart(kv, null);
     expect(loadHeart(kv)).toBeNull();
+  });
+
+  it('filtro da busca: ida e volta, vazio por padrão e ignora lixo', () => {
+    const kv = memoryStorage();
+    expect(loadHeartFilter(kv)).toBe('');
+    saveHeartFilter(kv, 'Xiaomi Smart Band 10 7E84');
+    expect(loadHeartFilter(kv)).toBe('Xiaomi Smart Band 10 7E84');
+    expect(loadHeartFilter(memoryStorage({ [KEYS.heartFilter]: 3 }))).toBe('');
   });
 
   it('ignora lixo', () => {

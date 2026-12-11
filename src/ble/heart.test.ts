@@ -47,10 +47,11 @@ function fakeBand(id = 'band1') {
   };
 }
 
-function setup(api: Partial<HeartBluetoothApi> | undefined, o: { paired?: HeartPaired; hidden?: boolean } = {}) {
+function setup(api: Partial<HeartBluetoothApi> | undefined, o: { paired?: HeartPaired; hidden?: boolean; filter?: string } = {}) {
   const clock = fakeClock();
   const state = { paired: o.paired ?? null as HeartPaired | null };
   const bpms: number[] = [];
+  const choosing: boolean[] = [];
   const mon = new HeartMonitor({
     bluetooth: () => api && ({ requestDevice: vi.fn(), ...api } as HeartBluetoothApi),
     now: clock.now,
@@ -59,8 +60,10 @@ function setup(api: Partial<HeartBluetoothApi> | undefined, o: { paired?: HeartP
     onPaired: (p) => { state.paired = p; },
     onReading: (b) => bpms.push(b),
     onChange: vi.fn(),
+    filter: () => o.filter ?? '',
+    onChoosing: (open) => choosing.push(open),
   });
-  return { mon, clock, bpms, state };
+  return { mon, clock, bpms, state, choosing };
 }
 const picks = (d: ReturnType<typeof fakeBand>) => vi.fn(async (_opts: unknown) => d as unknown as HeartDevice);
 const remembers = (d: ReturnType<typeof fakeBand>) => vi.fn(async () => [d as unknown as HeartDevice]);
@@ -112,6 +115,73 @@ describe('HeartMonitor.pair', () => {
     expect(state.paired).toBeNull();
     expect(mon.status).toBe('idle');
     expect(band.gatt.connected).toBe(false);
+  });
+});
+
+describe('HeartMonitor.pair: filtro e seletor', () => {
+  it('com filtro configurado, o seletor lista só quem começa com ele', async () => {
+    const requestDevice = picks(fakeBand());
+    await setup({ requestDevice }, { filter: ' Xiaomi Smart Band 10 7E84 ' }).mon.pair();
+    expect(requestDevice).toHaveBeenCalledTimes(1);
+    expect(requestDevice.mock.calls[0][0]).toEqual({ filters: [{ namePrefix: 'Xiaomi Smart Band 10 7E84' }], optionalServices: [HR_SERVICE] });
+  });
+
+  it('filtro por nome não aceito pelo navegador: tenta com o geral', async () => {
+    const band = fakeBand();
+    const requestDevice = vi.fn().mockRejectedValueOnce(named('TypeError')).mockResolvedValueOnce(band);
+    const { mon } = setup({ requestDevice }, { filter: 'Amazfit' });
+    expect(await mon.pair()).toEqual({ kind: 'started' });
+    expect(requestDevice.mock.calls[1][0]).toMatchObject({ filters: expect.arrayContaining([{ services: [HR_SERVICE] }]) });
+  });
+
+  it('"mostrar todos" ignora o filtro', async () => {
+    const requestDevice = picks(fakeBand());
+    await setup({ requestDevice }, { filter: 'Amazfit' }).mon.pair(true);
+    expect(requestDevice).toHaveBeenCalledWith({ acceptAllDevices: true, optionalServices: [HR_SERVICE] });
+  });
+
+  it('avisa quando o seletor abre e fecha, inclusive ao cancelar', async () => {
+    const band = fakeBand();
+    const s1 = setup({ requestDevice: picks(band) });
+    await s1.mon.pair();
+    expect(s1.choosing).toEqual([true, false]);
+    const s2 = setup({ requestDevice: vi.fn().mockRejectedValue(named('NotFoundError')) });
+    await s2.mon.pair();
+    expect(s2.choosing).toEqual([true, false]);
+  });
+
+  it('solta a conexão com o relógio antes de abrir o seletor (conectado, ele some da lista)', async () => {
+    const band = fakeBand();
+    let connectedWhenOpened: boolean | undefined;
+    const requestDevice = vi.fn(async () => { connectedWhenOpened = band.gatt.connected; return band as unknown as HeartDevice; });
+    const { mon } = setup({ requestDevice });
+    await mon.pair();
+    expect(connectedWhenOpened).toBe(false);
+    expect(band.gatt.connected).toBe(true);
+    await mon.pair();
+    expect(connectedWhenOpened).toBe(false);
+    expect(mon.status).toBe('connected');
+  });
+
+  it('com o seletor aberto não reconecta sozinho, e uma tentativa que termina nessa hora é desfeita', async () => {
+    const band = fakeBand();
+    let finish!: () => void;
+    band.gatt.connect.mockImplementationOnce(() => new Promise((ok) => { finish = () => { band.gatt.connected = true; ok(band.gatt); }; }));
+    let pick!: (d: HeartDevice) => void;
+    const requestDevice = vi.fn(() => new Promise<HeartDevice>((ok) => { pick = ok; }));
+    const { mon, clock } = setup({ requestDevice, getDevices: remembers(band) }, { paired: PAIRED });
+    void mon.resume(true); // tentativa automática pendurada
+    await new Promise((r) => setTimeout(r));
+    const p = mon.pair();
+    finish();
+    await new Promise((r) => setTimeout(r));
+    expect(band.gatt.connected).toBe(false);
+    clock.advance(HEART_RETRY_MS);
+    await mon.resume(true);
+    expect(band.gatt.connect).toHaveBeenCalledTimes(1);
+    pick(band as unknown as HeartDevice);
+    expect(await p).toEqual({ kind: 'started' });
+    expect(mon.status).toBe('connected');
   });
 });
 

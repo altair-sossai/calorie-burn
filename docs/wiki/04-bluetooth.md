@@ -97,6 +97,9 @@ O relógio (Xiaomi Smart Band 10 ou qualquer outro com o serviço padrão) **nã
 `HeartMonitor` (status `idle` → `connecting` → `connected`):
 
 - `pair(all)` abre o seletor; o relógio só é guardado (`store.setHeart` → `ritmoQueimaRelogio`) se conectou e tem o serviço.
+  - **Filtro da busca** (`deps.filter` ← `store.heartFilter`, salvo em `ritmoQueimaRelogioFiltro`, editável na tela do relógio): com ele, o seletor lista só `namePrefix: filtro` — o seu relógio, entre os da academia. Vazio: quem anuncia `0x180D` ou se chama Xiaomi. Se o navegador recusar o filtro por nome (`TypeError`/`NotSupportedError`), tenta de novo com o geral. `all` ignora o filtro. Parear um relógio novo que o filtro não pegaria troca o filtro pelo nome dele.
+  - Antes de abrir o seletor, **solta a conexão** (ou a tentativa pendurada) com o relógio: conectado, ele para de se anunciar e não aparece na lista. Com o seletor aberto (`choosing`), `resume` não reconecta, e uma tentativa antiga que termine nessa hora é desconectada.
+  - Avisa `onChoosing(true/false)`: o runtime **pausa a escuta da bike** (`ble.pause()` / `ble.unpause()`) enquanto o seletor está aberto, porque no iPhone as duas buscas juntas podem atrapalhar o seletor. Pausada, `resume` da bike não faz nada; o painel segura a última leitura por 20 s.
 - `resume(force)` é chamado junto do `resume` das bikes: reconecta se caiu (no máx. a cada 10 s), se a tentativa ficou pendurada (20 s) ou se está conectado mas mudo (20 s). Depois de um refresh usa `getDevices()`, onde o navegador suporta.
 - Cada tentativa tem um número (`attempt`): a resposta atrasada de uma tentativa antiga é ignorada.
 - `release()` no `pagehide` solta o relógio pra página nova conectar; `forget()` remove.

@@ -1,4 +1,4 @@
-import type { HeartPaired } from '../ble/heart';
+import { NO_NAME, type HeartPaired } from '../ble/heart';
 import { hrAlert, hrExact, hrLevel, hrMaxOf, hrPercent, hrTrend, TREND_WINDOW_MS, type HrLevel, type HrTrend, type Profile } from '../domain/heartRate';
 import type { KeiserReading } from '../ble/keiser';
 import { SIM_ID, simStep, type SimState } from '../ble/simulator';
@@ -80,6 +80,8 @@ export class AppStore {
   clockModal: { draft: number } | null = null;
   /** relógio de batimentos pareado (a conexão em si é do HeartMonitor) */
   heart: HeartPaired | null = null;
+  /** filtro da busca do relógio: o seletor só lista aparelhos cujo nome começa com ele ('' = sem filtro) */
+  heartFilter = '';
   /** última leitura do relógio */
   heartLive: { bpm: number; lastSeen: number } | null = null;
   /** leituras recentes do relógio, pra tendência (subindo/descendo) */
@@ -136,6 +138,7 @@ export class AppStore {
     this.inputs = inputsFrom(this.cfg);
     this.bikes = storage.loadBikes(this.deps.storage);
     this.heart = storage.loadHeart(this.deps.storage);
+    this.heartFilter = storage.loadHeartFilter(this.deps.storage);
     this.profile = storage.loadProfile(this.deps.storage);
     const c = storage.loadClass(this.deps.storage);
     if (c && this.now() - c.startedAt <= (this.cfg.total + CLASS_GRACE_MIN) * 60000) {
@@ -303,10 +306,19 @@ export class AppStore {
     this.heartModal = false;
     this.emit();
   }
+  /** Relógio conectado. Um relógio novo vira o filtro da busca (se o filtro não o pegaria), pra próxima mostrar só ele. */
   setHeart(h: HeartPaired): void {
-    if (h.id !== this.heart?.id) this.heartLive = null;
+    if (h.id !== this.heart?.id) {
+      this.heartLive = null;
+      if (h.name !== NO_NAME && !(this.heartFilter && h.name.startsWith(this.heartFilter))) this.setHeartFilter(h.name);
+    }
     this.heart = h;
     storage.saveHeart(this.deps.storage, h);
+    this.emit();
+  }
+  setHeartFilter(f: string): void {
+    this.heartFilter = f.trim();
+    storage.saveHeartFilter(this.deps.storage, this.heartFilter);
     this.emit();
   }
   removeHeart(): void {

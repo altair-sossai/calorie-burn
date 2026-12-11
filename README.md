@@ -84,6 +84,10 @@ Em **Configurar** (e na aba **Bike** durante a aula), a linha **Batimentos** abr
 
 Feito pra **Xiaomi Smart Band 10**, mas usa o serviço Bluetooth padrão de frequência cardíaca, então vale pra outros relógios e cintas. Antes de parear, ligue no relógio a transmissão de batimentos (Configurações → Compartilhar FC / *Share HR*) e, se ele não conectar, desconecte-o do app da bike. Diferente da bike, aqui há **conexão**, e o relógio pode aceitar só uma por vez. Depois de um refresh, se o navegador não lembrar do relógio, toque em **Reconectar**.
 
+**Filtro da busca:** na academia há relógios de outras pessoas por perto, então a tela do relógio tem um campo **Filtro da busca**: a busca só mostra aparelhos cujo nome começa com o que estiver ali (ex.: `Xiaomi Smart Band 10 7E84` mostra só o seu; `Amazfit` mostra os Amazfit). Ao parear, o nome do relógio escolhido vira o filtro, e dá pra editar ou apagar (em branco, mostra todos os relógios com batimentos). Cada pessoa tem o seu, salvo no navegador. Se o seu não aparecer, **"Não apareceu? Mostrar todos os aparelhos"** ignora o filtro.
+
+Ao abrir a busca do relógio, o app solta a conexão que tiver com ele (conectado, o relógio para de se anunciar e some da lista) e **pausa a escuta da bike** até a busca fechar: no iPhone, as duas buscas ao mesmo tempo podem atrapalhar. Nesse meio-tempo o painel segura o último valor da bike.
+
 ### Perfil e FC máxima
 
 Em **Configurar** (ou na aba **Bike**), a linha do **perfil** abre a tela pra informar sexo, idade, peso e altura. Com sexo e idade o app estima a **FC máxima**: Tanaka (208 − 0,7 × idade) pra homens, Gulati (206 − 0,88 × idade) pra mulheres. Peso e altura ficam guardados (o app mostra o IMC), mas não entram na conta: essas fórmulas não dependem deles. Se você sabe a sua FC máxima de verdade (teste de esforço, orientação médica), informe em **FC máx. medida**: ela vale no lugar da estimativa.
@@ -154,7 +158,7 @@ e2e/           testes de fluxo com um Bluetooth falso que manda pacotes Keiser d
 scripts/       screenshots.mjs (prints do README)
 ```
 
-A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`; o relógio fica em `ritmoQueimaRelogio` e o perfil em `ritmoQueimaPerfil`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
+A regra é: **cálculo em `domain/`, com teste em `*.test.ts` ao lado**; tela em `components/` só lendo o estado e chamando ações do `store`. Os dados salvos no navegador (`ritmoQueimaCfg`, `ritmoQueimaBikes`, `ritmoQueimaAula`; o relógio fica em `ritmoQueimaRelogio`, o filtro da busca dele em `ritmoQueimaRelogioFiltro` e o perfil em `ritmoQueimaPerfil`) têm o mesmo formato da versão antiga, então bikes, configuração e aula em andamento continuam valendo.
 
 ### Testes
 

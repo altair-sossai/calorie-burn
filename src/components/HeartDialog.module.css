@@ -22,3 +22,9 @@
 .steps b,.notice b{color:var(--text)}
 .notice{background:var(--surface-2);border-left:3px solid var(--red);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
 .link{background:none;border:0;padding:4px;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.filter{display:flex;flex-direction:column;gap:4px}
+.filter > span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.filter input{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:9px 10px;color:var(--text);font:inherit;font-size:16px}
+.filter input:focus{outline:none;border-color:var(--red)}
+.filter input::placeholder{color:var(--muted)}
+.filter small{font-size:12px;line-height:1.35;color:var(--muted)}

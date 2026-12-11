@@ -4,7 +4,7 @@ import type { Session } from '../domain/session';
 import type { Clock, Interval } from '../domain/types';
 
 /** Chaves do localStorage — as mesmas da versão de arquivo único, então os dados salvos continuam valendo. */
-export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula', heart: 'ritmoQueimaRelogio', profile: 'ritmoQueimaPerfil' } as const;
+export const KEYS = { cfg: 'ritmoQueimaCfg', bikes: 'ritmoQueimaBikes', cls: 'ritmoQueimaAula', heart: 'ritmoQueimaRelogio', heartFilter: 'ritmoQueimaRelogioFiltro', profile: 'ritmoQueimaPerfil' } as const;
 
 export type KV = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -66,6 +66,15 @@ export function loadHeart(kv: KV): HeartPaired | null {
 }
 export function saveHeart(kv: KV, h: HeartPaired | null): void {
   write(kv, KEYS.heart, h);
+}
+
+/** Filtro da busca do relógio: começo do nome do aparelho ('' = sem filtro). */
+export function loadHeartFilter(kv: KV): string {
+  const f = read(kv, KEYS.heartFilter);
+  return typeof f === 'string' ? f.trim() : '';
+}
+export function saveHeartFilter(kv: KV, f: string): void {
+  write(kv, KEYS.heartFilter, f);
 }
 
 /** Perfil (sexo, idade, peso, altura, FC máxima medida). Sem sexo ou idade válidos, não há perfil. */

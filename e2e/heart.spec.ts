@@ -107,6 +107,33 @@ test.describe('batimentos pelo relógio', () => {
     expect(await page.evaluate(() => (window as unknown as { __lastRequest: unknown }).__lastRequest)).toEqual({ acceptAllDevices: true, optionalServices: ['0000180d-0000-1000-8000-00805f9b34fb'] });
   });
 
+  test('filtro da busca: configurável, usado no seletor e preenchido com o relógio pareado', async ({ app, page }) => {
+    const lastRequest = () => page.evaluate(() => (window as unknown as { __lastRequest: unknown }).__lastRequest);
+    await app.open();
+    await app.$('heartRow').click();
+    await expect(app.$('heartFilter')).toHaveValue('');
+    await app.$('heartFilter').fill('Xiaomi Smart Band 10');
+    await app.$('heartFilter').blur();
+    await app.$('heartPair').click();
+    await expect(app.$('heartName')).toHaveText('Xiaomi Smart Band 10 7E84');
+    expect(await lastRequest()).toEqual({ filters: [{ namePrefix: 'Xiaomi Smart Band 10' }], optionalServices: ['0000180d-0000-1000-8000-00805f9b34fb'] });
+    await expect(app.$('heartFilter')).toHaveCount(0); // conectado: não precisa buscar
+
+    // sem filtro, o relógio pareado vira o filtro; aparece de novo quando cai, junto com "mostrar todos"
+    await app.$('heartForget').click();
+    await app.$('heartFilter').fill('');
+    await app.$('heartFilter').blur();
+    await app.$('heartPair').click();
+    await page.evaluate(() => (window as unknown as { __bandDrop(): void }).__bandDrop());
+    await expect(app.$('heartFilter')).toHaveValue('Xiaomi Smart Band 10 7E84');
+    await expect(app.$('heartPairAll')).toBeVisible();
+    await app.reload(); // reconecta sozinho; caindo de novo, o filtro salvo continua lá
+    await app.$('heartRow').click();
+    await expect(app.$('heartStatus')).toHaveText('sem leitura');
+    await page.evaluate(() => (window as unknown as { __bandDrop(): void }).__bandDrop());
+    await expect(app.$('heartFilter')).toHaveValue('Xiaomi Smart Band 10 7E84');
+  });
+
   test('com FTP 0 os batimentos ficam ao lado do giro', async ({ app, page }) => {
     await app.open();
     await app.$('ftp').fill('0');

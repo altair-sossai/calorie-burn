@@ -52,9 +52,9 @@ Por isso o store recebe `now` e `storage`: o teste controla o tempo e o armazena
 | `domain/zones.test.ts` | limites de zona; ponteiro monotônico e sempre dentro da faixa da zona |
 | `domain/inputs.test.ts` | filtro de glitch, FTP digitado |
 | `ble/keiser.test.ts` | pacote e todas as variações de `manufacturerData` |
-| `ble/bluetooth.test.ts` | seletor (Bluefy), varredura (Chrome), cancelar, erro, reconexão, intervalo mínimo |
+| `ble/bluetooth.test.ts` | seletor (Bluefy), varredura (Chrome), cancelar, erro, reconexão, intervalo mínimo, pausa com o seletor do relógio aberto |
 | `domain/heartRate.test.ts` | FC máxima (Tanaka/Gulati), faixas de cor, aviso com histerese, tendência |
-| `ble/heart.test.ts` | pacote de batimentos, parear, reconectar, tentativa pendurada, remover |
+| `ble/heart.test.ts` | pacote de batimentos, parear, filtro da busca, soltar a conexão antes do seletor, reconectar, tentativa pendurada, remover |
 | `state/storage.test.ts` | ida e volta, lixo, **formato antigo** |
 | `state/store.test.ts` | o fluxo inteiro: config, bikes, sinal 4 s/20 s, iniciar só com a bike respondendo, modal do relógio (parado/andando, cancelar, play), editar aula, refresh, aula vencida, simulada |
 

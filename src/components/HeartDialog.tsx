@@ -82,12 +82,34 @@ export function HeartDialog() {
         </div>
       )}
 
+      {heart.status !== 'connected' && (
+        <label class={s.filter}>
+          <span>Filtro da busca</span>
+          {/* key: o filtro preenchido ao parear aparece aqui mesmo com a tela aberta */}
+          <input
+            key={store.heartFilter}
+            id="heartFilter"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck={false}
+            placeholder="ex.: Xiaomi Smart Band 10"
+            defaultValue={store.heartFilter}
+            onChange={(e) => store.setHeartFilter(e.currentTarget.value)}
+          />
+          <small>A busca só mostra aparelhos cujo nome começa com isso. Em branco, mostra todos os relógios com batimentos.</small>
+        </label>
+      )}
+
       {store.heart ? (
         <>
           {heart.status !== 'connected' && (
-            <button class="btn" id="heartReconnect" disabled={busy} onClick={() => void reconnectHeart()}>
-              <Icon name="bluetooth_searching" class={busy ? 'a-pulse' : undefined} /> {busy ? 'Conectando…' : 'Reconectar'}
-            </button>
+            <>
+              <button class="btn" id="heartReconnect" disabled={busy} onClick={() => void reconnectHeart()}>
+                <Icon name="bluetooth_searching" class={busy ? 'a-pulse' : undefined} /> {busy ? 'Conectando…' : 'Reconectar'}
+              </button>
+              <button class={s.link} id="heartPairAll" disabled={busy} onClick={() => void pairHeart(true)}>Não apareceu? Mostrar todos os aparelhos</button>
+            </>
           )}
           <div class="modalActions">
             <button class="btn ghost" id="heartForget" onClick={forgetHeart}><Icon name="delete" /> Remover</button>

@@ -42,6 +42,8 @@ export function createRuntime(win: Window = window): Runtime {
     onPaired: (p) => store.setHeart(p),
     onReading: (bpm) => store.ingestHeart(bpm),
     onChange: () => store.emit(),
+    filter: () => store.heartFilter,
+    onChoosing: (open) => { if (open) ble.pause(); else void ble.unpause(); },
   });
   store.load();
 

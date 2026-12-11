@@ -72,7 +72,14 @@ export interface HeartDeps {
   onPaired: (p: HeartPaired) => void;
   onReading: (bpm: number) => void;
   onChange: () => void;
+  /** filtro da busca, configurável na tela: o seletor só lista aparelhos cujo nome começa com ele ('' = sem filtro de nome) */
+  filter?: () => string;
+  /** o seletor de aparelhos abriu (true) ou fechou (false): o runtime pausa a escuta da bike enquanto isso */
+  onChoosing?: (open: boolean) => void;
 }
+
+/** Nome guardado quando o aparelho não diz o próprio nome. */
+export const NO_NAME = 'Relógio';
 
 const nameOf = (e: unknown) => (e as { name?: string } | null)?.name;
 
@@ -91,6 +98,8 @@ export class HeartMonitor {
   private since = 0;
   private lastResume = -Infinity;
   private looking = false;
+  /** seletor aberto: nada de reconectar sozinho, que o relógio conectado para de se anunciar e some da lista */
+  private choosing = false;
   private step: HeartStep = 'escolher o aparelho';
 
   constructor(private deps: HeartDeps) {}
@@ -155,8 +164,8 @@ export class HeartMonitor {
     try {
       const server = await device.gatt.connect();
       if (stale()) {
-        // removido/trocado enquanto conectava: não deixa a conexão presa no relógio
-        if (this.device !== device) server.disconnect();
+        // removido/trocado enquanto conectava, ou o seletor abriu: não deixa a conexão presa no relógio
+        if (this.device !== device || this.choosing) server.disconnect();
         return false;
       }
       this.step = 'achar os batimentos';
@@ -183,7 +192,7 @@ export class HeartMonitor {
   private async connectNow(device: HeartDevice): Promise<HeartResult> {
     this.lastResume = this.deps.now();
     try {
-      if (await this.connect(device)) this.deps.onPaired({ id: device.id, name: device.name || 'Relógio' });
+      if (await this.connect(device)) this.deps.onPaired({ id: device.id, name: device.name || NO_NAME });
       return { kind: 'started' };
     } catch (e) {
       console.error('Batimentos:', e);
@@ -193,27 +202,44 @@ export class HeartMonitor {
   }
 
   /**
-   * Botão "Parear". Filtra por quem anuncia batimentos ou se chama Xiaomi (nem todo relógio põe o serviço no anúncio);
-   * com `all`, o seletor lista todos os aparelhos por perto.
+   * Botão "Parear": abre o seletor e conecta no escolhido. Com filtro configurado, lista só os aparelhos cujo nome começa
+   * com ele (o seu relógio, entre os da academia); sem filtro, quem anuncia batimentos ou se chama Xiaomi (nem todo
+   * relógio põe o serviço no anúncio). Com `all`, lista todos os aparelhos por perto.
+   * Antes de abrir, solta a conexão (ou tentativa) com o relógio, que conectado para de se anunciar e não aparece na
+   * lista; e avisa `onChoosing`, pra escuta da bike ficar pausada enquanto o seletor está aberto.
    */
   async pair(all = false): Promise<HeartResult> {
     const bt = this.deps.bluetooth();
     if (!bt) return { kind: 'unsupported' };
     const optionalServices = [HR_SERVICE];
-    let device: HeartDevice;
+    const watches = { filters: [{ services: [HR_SERVICE] }, { namePrefix: 'Xiaomi' }, { namePrefix: 'xiaomi' }], optionalServices };
+    const prefix = this.deps.filter?.().trim();
+    // filtro por nome não aceito pelo navegador: tenta com o geral
+    const attempts = all ? [{ acceptAllDevices: true, optionalServices }] : prefix ? [{ filters: [{ namePrefix: prefix }], optionalServices }, watches] : [watches];
+    this.hangUp();
+    this.setStatus('idle');
+    this.choosing = true;
+    this.deps.onChoosing?.(true);
+    let device: HeartDevice | undefined;
     try {
-      device = await bt.requestDevice(
-        all
-          ? { acceptAllDevices: true, optionalServices }
-          : { filters: [{ services: [HR_SERVICE] }, { namePrefix: 'Xiaomi' }, { namePrefix: 'xiaomi' }], optionalServices },
-      );
-    } catch (e) {
-      // aqui NotFoundError é só o seletor fechado
-      if (nameOf(e) === 'NotFoundError') return { kind: 'cancelled' };
-      console.error('Batimentos:', e);
-      return { kind: 'error', error: e, step: 'escolher o aparelho' };
+      for (let i = 0; !device; i++) {
+        try {
+          device = await bt.requestDevice(attempts[i]);
+        } catch (e) {
+          // aqui NotFoundError é só o seletor fechado
+          if (nameOf(e) === 'NotFoundError') return { kind: 'cancelled' };
+          const unsupported = nameOf(e) === 'TypeError' || nameOf(e) === 'NotSupportedError';
+          if (!unsupported || i === attempts.length - 1) {
+            console.error('Batimentos:', e);
+            return { kind: 'error', error: e, step: 'escolher o aparelho' };
+          }
+        }
+      }
+    } finally {
+      this.choosing = false;
+      this.deps.onChoosing?.(false);
     }
-    return this.connectNow(device);
+    return this.connectNow(device!);
   }
 
   /** Botão "Reconectar": direto no aparelho já autorizado; se o navegador não lembra dele (refresh), abre o seletor. */
@@ -229,7 +255,7 @@ export class HeartMonitor {
   async resume(force: boolean): Promise<void> {
     const bt = this.deps.bluetooth();
     const paired = this.deps.paired();
-    if (!bt || !paired || this.looking || this.deps.isHidden()) return;
+    if (!bt || !paired || this.looking || this.choosing || this.deps.isHidden()) return;
     const now = this.deps.now();
     const quiet = now - this.since;
     if (this.status === 'connected' && quiet < (force ? HEART_RETRY_MS : HEART_SILENT_MS)) return;
@@ -244,7 +270,7 @@ export class HeartMonitor {
       catch (e) { console.warn('Batimentos: getDevices falhou', e); }
       finally { this.looking = false; }
       // enquanto o navegador respondia, o relógio pode ter sido removido ou pareado de novo
-      if (mine !== this.attempt || this.deps.paired()?.id !== paired.id) return;
+      if (mine !== this.attempt || this.choosing || this.deps.paired()?.id !== paired.id) return;
     }
     if (!device) return;
     try { await this.connect(device); }
